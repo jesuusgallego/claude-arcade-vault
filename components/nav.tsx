@@ -5,13 +5,14 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { signOut, useUser } from "@/lib/session";
 
-type Section = "inicio" | "biblioteca" | "salon" | "auth" | null;
+type Section = "inicio" | "biblioteca" | "salon" | "acerca" | "auth" | null;
 
 function sectionOf(pathname: string | null): Section {
   if (pathname === null) return null;
   if (pathname === "/") return "inicio";
   if (pathname.startsWith("/biblioteca") || pathname.startsWith("/juegos")) return "biblioteca";
   if (pathname.startsWith("/salon")) return "salon";
+  if (pathname.startsWith("/acerca")) return "acerca";
   if (pathname.startsWith("/auth")) return "auth";
   return null;
 }
@@ -54,13 +55,7 @@ export function NavView({ pathname }: { pathname: string | null }) {
           <Link href="/" className={cls("inicio")}>Inicio</Link>
           <Link href="/biblioteca" className={cls("biblioteca")}>Biblioteca</Link>
           <Link href="/salon" className={cls("salon")}>Salón de la Fama</Link>
-          <span
-            aria-disabled="true"
-            title="Próximamente"
-            className="relative cursor-not-allowed px-[14px] py-[10px] font-pixel text-[9px] tracking-[0.16em] text-ink-dim opacity-40"
-          >
-            Acerca de
-          </span>
+          <Link href="/acerca" className={cls("acerca")}>Acerca de</Link>
         </div>
         <div className="spacer" />
         <div className="coin-counter">
@@ -92,13 +87,7 @@ export function NavView({ pathname }: { pathname: string | null }) {
         <Link href="/" className={cls("inicio")} onClick={close}>Inicio</Link>
         <Link href="/biblioteca" className={cls("biblioteca")} onClick={close}>Biblioteca</Link>
         <Link href="/salon" className={cls("salon")} onClick={close}>Salón de la Fama</Link>
-        <span
-          aria-disabled="true"
-          title="Próximamente"
-          className="cursor-not-allowed border-b border-dashed border-line-2 px-3 py-[14px] font-pixel text-[11px] text-ink-dim opacity-40"
-        >
-          Acerca de
-        </span>
+        <Link href="/acerca" className={cls("acerca")} onClick={close}>Acerca de</Link>
         <Link href="/auth" className={cls("auth")} onClick={close}>
           {user ? "Cuenta" : "Iniciar Sesión"}
         </Link>
