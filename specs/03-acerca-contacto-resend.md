@@ -29,7 +29,7 @@ La SPEC 02 dejó "Acerca de" visible pero deshabilitado en el Nav y excluyó exp
 - Estados del formulario: editando, enviando, éxito (terminal verde de la plantilla) y error (terminal en modo error).
 - Nav: "Acerca de" pasa a ser un link a `/acerca` en escritorio y panel móvil, activo en `/acerca`.
 - Estilos: portar a `app/globals.css` el bloque `ABOUT PAGE` de `references/templates/home-about/styles.css` (`.about-*`, `.highlight*`, `.contact-*`, `.terminal-success`, `.term-*`, `.div-*`, keyframes `shake` y `pxblink`) y añadir la variante `.terminal-error`.
-- Dependencia `resend` y archivo `.env.example` documentando las variables.
+- Dependencia `resend` y archivo `.env.template` (ya existente) documentando las variables.
 
 **Out of scope (para specs futuras):**
 
@@ -99,8 +99,8 @@ Correo enviado:
 | Archivo | Tipo | Contenido |
 | --- | --- | --- |
 | `package.json` | modificado | añade dependencia `resend` |
-| `.env.example` | nuevo | `RESEND_API_KEY=`, `CONTACT_TO_EMAIL=`, `CONTACT_FROM_EMAIL=` comentada |
-| `.gitignore` | modificado | añade `!.env.example` para poder versionarlo |
+| `.env.template` | modificado | ya existe vacío; se rellena con `RESEND_API_KEY=`, `CONTACT_TO_EMAIL=`, `CONTACT_FROM_EMAIL=` comentada |
+| `.gitignore` | sin cambios | ya contiene la excepción `!.env.template` |
 | `app/globals.css` | modificado | añade bloque ABOUT PAGE y `.terminal-error` |
 | `lib/contact.ts` | nuevo | tipos, límites y `validateContact` |
 | `app/acerca/actions.ts` | nuevo (server) | `sendContactMessage` con honeypot, validación y Resend |
@@ -135,7 +135,7 @@ Lógica de `sendContactMessage`, en orden:
 
 ## Implementation plan
 
-1. Instalar `resend` (`npm install resend`), crear `.env.example` y añadir `!.env.example` a `.gitignore`. Verificación: `npx tsc --noEmit` sin errores; `git status` muestra `.env.example` como archivo nuevo.
+1. Instalar `resend` (`npm install resend`) y rellenar `.env.template` (ya versionado, `.gitignore` ya tiene `!.env.template`). Verificación: `npx tsc --noEmit` sin errores; `git status` muestra `.env.template` como modificado.
 2. Portar a `app/globals.css` el bloque `ABOUT PAGE` de la plantilla sin duplicar clases ni keyframes existentes (`.field`, `.kicker`, `blink`, `.btn.press` si ya existe), y añadir `.terminal-error`. Verificación: `npm run dev` arranca y `/`, `/biblioteca` y `/auth` se ven igual que antes.
 3. Crear `lib/contact.ts` con tipos, `CONTACT_LIMITS` y `validateContact`. Verificación: `npx tsc --noEmit`.
 4. Crear `components/about/highlight-icon.tsx` y `app/acerca/page.tsx` con hero, highlights, divisor, intro de contacto y `RevealObserver`, usando un formulario solo visual temporal. Exportar `metadata` con título "Acerca de · Arcade Vault". Verificación: `/acerca` se ve como la plantilla.
@@ -164,7 +164,7 @@ Lógica de `sendContactMessage`, en orden:
 - [ ] "ENVIAR OTRO MENSAJE" vuelve al formulario con los campos vacíos.
 - [ ] Rellenar el campo `website` (vía DevTools) y enviar muestra éxito y no llega ningún correo.
 - [ ] La API key no aparece en ningún archivo de `.next/static` (`grep -r "re_" .next/static` sin coincidencias de la clave).
-- [ ] `.env.example` está versionado; `.env.local` no.
+- [ ] `.env.template` está versionado; `.env.local` no.
 - [ ] Comparada lado a lado con `references/templates/home-about/arcade-vault-standalone.html`, `/acerca` tiene la misma estructura, textos y colores.
 
 ---
@@ -197,9 +197,9 @@ Lógica de `sendContactMessage`, en orden:
 
 | Riesgo | Mitigación |
 | --- | --- |
-| Con el sandbox, Resend rechaza destinatarios distintos al correo de la cuenta | `CONTACT_TO_EMAIL` debe ser el correo de la cuenta Resend mientras no haya dominio verificado; documentado en `.env.example`. |
+| Con el sandbox, Resend rechaza destinatarios distintos al correo de la cuenta | `CONTACT_TO_EMAIL` debe ser el correo de la cuenta Resend mientras no haya dominio verificado; documentado en `.env.template`. |
 | La API key se filtra al bundle del cliente | Solo se lee en `app/acerca/actions.ts` (`"use server"`), sin prefijo `NEXT_PUBLIC_`; criterio de aceptación con `grep` en `.next/static`. |
-| `.env*` en `.gitignore` impide versionar `.env.example` | Excepción `!.env.example` en el paso 1. |
+| `.env*` en `.gitignore` impide versionar la plantilla | La excepción `!.env.template` ya existe en `.gitignore`. |
 | `cacheComponents` y Server Actions en esta versión de Next tienen convenciones distintas | Paso 6 lee primero `node_modules/next/dist/docs/` como exige `AGENTS.md`. |
 | Inyección de HTML en el correo a través del mensaje | Escape de `& < > " '` antes de construir el `html`; criterio de aceptación con `<b>hola</b>`. |
 | Un bot sofisticado ignora el honeypot y envía en masa | Aceptado en esta spec; rate limit / CAPTCHA quedan fuera de alcance. |
