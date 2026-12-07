@@ -448,15 +448,34 @@ a { color: inherit; text-decoration: none; }
   image-rendering: pixelated;
 }
 
-.cover-snake { background: linear-gradient(135deg,#003a2a,#0a0a18); }
+.cover-snake { background:
+  linear-gradient(rgba(0,255,136,0.06) 1px, transparent 1px) 0 0/16px 16px,
+  linear-gradient(90deg, rgba(0,255,136,0.06) 1px, transparent 1px) 0 0/16px 16px,
+  linear-gradient(135deg,#003a2a,#0a0a18); }
+/* Serpiente pixelada en una caja centrada de 9×3 celdas (16px) */
 .cover-snake::after {
   content: "";
-  position: absolute; inset: 0;
-  background-image:
-    radial-gradient(circle at 70% 50%, var(--magenta) 0 6px, transparent 7px),
-    linear-gradient(90deg, var(--green) 0 40px, transparent 40px) 20% 50% / 200px 12px no-repeat,
-    linear-gradient(90deg, var(--green) 0 12px, transparent 12px) calc(20% + 40px) calc(50% - 12px)/12px 12px no-repeat,
-    linear-gradient(90deg, var(--green) 0 12px, transparent 12px) calc(20% + 28px) calc(50% - 12px)/12px 12px no-repeat;
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 144px; height: 48px;
+  transform: translate(-50%, -50%);
+  background:
+    /* ojo */
+    linear-gradient(#0a0a18,#0a0a18) 104px 3px/4px 4px,
+    /* cabeza */
+    linear-gradient(#b6ffda,#b6ffda) 96px 0/14px 14px,
+    /* cuerpo */
+    linear-gradient(var(--green),var(--green)) 80px 0/14px 14px,
+    linear-gradient(var(--green),var(--green)) 64px 0/14px 14px,
+    linear-gradient(var(--green),var(--green)) 48px 0/14px 14px,
+    linear-gradient(var(--green),var(--green)) 48px 16px/14px 14px,
+    linear-gradient(var(--green),var(--green)) 48px 32px/14px 14px,
+    linear-gradient(var(--green),var(--green)) 32px 32px/14px 14px,
+    linear-gradient(rgba(0,255,136,0.7),rgba(0,255,136,0.7)) 16px 32px/14px 14px,
+    linear-gradient(rgba(0,255,136,0.4),rgba(0,255,136,0.4)) 0 32px/14px 14px,
+    /* comida */
+    radial-gradient(circle, var(--magenta) 0 5px, transparent 6px) 128px 32px/14px 14px;
+  background-repeat: no-repeat;
   filter: drop-shadow(0 0 6px rgba(0,255,136,0.6));
 }
 
