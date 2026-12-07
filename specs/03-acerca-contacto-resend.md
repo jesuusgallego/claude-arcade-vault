@@ -1,6 +1,6 @@
 # SPEC 03 — Página Acerca de + Contacto con Resend
 
-> **Status:** Aceptado
+> **Status:** Aprobado
 > **Depends on:** SPEC 01, SPEC 02
 > **Date:** 2026-12-07
 > **Objective:** Portar la página About + Contacto de `references/templates/home-about/about.jsx` a la ruta `/acerca` y enviar el formulario de contacto por correo al equipo mediante Resend desde una Server Action.
