@@ -1,6 +1,6 @@
 # SPEC 04 — Integración base con Supabase
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 01
 > **Date:** 2026-12-08
 > **Objective:** Conectar la app Next.js con el proyecto Supabase existente mediante clientes tipados de servidor y navegador, sin crear tablas ni autenticación.
@@ -25,7 +25,7 @@ El proyecto Supabase ya existe y el MCP de Supabase ya está configurado en `.mc
 - Cliente de servidor en `lib/supabase/server.ts` (`createServerClient` de `@supabase/ssr` con `cookies()` de `next/headers`).
 - Lectura de variables centralizada en `lib/supabase/env.ts`, con error claro si faltan.
 - Tipos de la base de datos en `lib/supabase/database.types.ts`, generados con el MCP (`generate_typescript_types`) y usados como genérico `Database` en ambos clientes.
-- `npx supabase init` → `supabase/config.toml` versionado y `supabase/migrations/.gitkeep` vacía.
+- `npx supabase init` → `supabase/config.jsonc` versionado y `supabase/migrations/.gitkeep` vacía.
 - Script de comprobación `scripts/check-supabase.ts` y script npm `supabase:check`.
 - Scripts npm `supabase:types` documentado para regenerar tipos.
 
@@ -106,7 +106,7 @@ Scripts npm:
 | -------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `package.json`                   | modificado | dependencias `@supabase/supabase-js`, `@supabase/ssr`, `server-only`; devDependency `supabase`; scripts `supabase:check` y `supabase:types` |
 | `.env.template`                  | modificado | bloque Supabase con las dos variables `NEXT_PUBLIC_` comentadas; `SUPABASE_DB_PASSWORD` con comentario de uso                               |
-| `supabase/config.toml`           | nuevo      | generado por `npx supabase init`                                                                                                            |
+| `supabase/config.jsonc`          | nuevo      | generado por `npx supabase init`                                                                                                            |
 | `supabase/migrations/.gitkeep`   | nuevo      | carpeta de migraciones vacía                                                                                                                |
 | `supabase/.gitignore`            | nuevo      | generado por `supabase init`, se conserva                                                                                                   |
 | `lib/supabase/env.ts`            | nuevo      | `getSupabaseEnv()`                                                                                                                          |
@@ -124,7 +124,7 @@ Ninguna página, componente ni archivo de `app/` cambia.
 1. Leer en `node_modules/next/dist/docs/` la guía de `cookies()` y de variables de entorno (como pide `AGENTS.md`) para confirmar la firma asíncrona de `cookies()` y el inlining de `NEXT_PUBLIC_` con `cacheComponents`. Sin cambios de código.
 2. Instalar dependencias: `npm install @supabase/supabase-js @supabase/ssr server-only` y `npm install -D supabase`. Verificación: `npx tsc --noEmit` sin errores y `npm run dev` arranca igual que antes.
 3. Actualizar `.env.template` con el bloque Supabase. Obtener URL y publishable key con el MCP y escribirlas en `.env.local`. Verificación: `git status` muestra `.env.template` modificado y no muestra `.env.local`.
-4. Ejecutar `npx supabase init` (sin VS Code settings ni Deno) y crear `supabase/migrations/.gitkeep`. Verificación: existe `supabase/config.toml`; `git status` no muestra secretos nuevos.
+4. Ejecutar `npx supabase init` (sin VS Code settings ni Deno) y crear `supabase/migrations/.gitkeep`. Verificación: existe `supabase/config.jsonc`; `git status` no muestra secretos nuevos.
 5. Generar `lib/supabase/database.types.ts` con el MCP `generate_typescript_types` y añadir el script `supabase:types`. Verificación: `npx tsc --noEmit`.
 6. Crear `lib/supabase/env.ts`, `lib/supabase/client.ts` y `lib/supabase/server.ts`. En `server.ts`, `setAll` envuelve la escritura de cookies en `try/catch` (en Server Components no se pueden escribir). Verificación: `npx tsc --noEmit`.
 7. Crear `scripts/check-supabase.ts` y el script `supabase:check`. Verificación: `npm run supabase:check` imprime `✓ Supabase conectado`.
@@ -142,7 +142,7 @@ Ninguna página, componente ni archivo de `app/` cambia.
 - [ ] La salida de `npm run supabase:check` nunca contiene la publishable key.
 - [ ] `lib/supabase/client.ts` y `lib/supabase/server.ts` devuelven `SupabaseClient<Database>`.
 - [ ] Importar `lib/supabase/server.ts` desde un Client Component hace fallar el build (`server-only`).
-- [ ] Existen `supabase/config.toml` y `supabase/migrations/` (vacía salvo `.gitkeep`).
+- [ ] Existen `supabase/config.jsonc` y `supabase/migrations/` (vacía salvo `.gitkeep`).
 - [ ] `.env.template` lista `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` sin valores.
 - [ ] `.env.local` no aparece en `git status`.
 - [ ] `/`, `/biblioteca`, `/salon`, `/auth` y `/acerca` se ven y funcionan igual que antes.
@@ -164,6 +164,7 @@ Ninguna página, componente ni archivo de `app/` cambia.
 - **No:** cambios de esquema solo vía dashboard o MCP sin archivo.
 - **Sí:** `supabase` CLI como devDependency y `supabase init`. Permite `gen types` y migraciones sin instalación global.
 - **No:** stack local con Docker. Se trabaja contra el proyecto remoto.
+- **Sí:** `supabase/config.jsonc` (formato que genera la CLI 3.x) en lugar de `config.toml` (CLI 2.x).
 - **Sí:** tipos generados en `lib/supabase/database.types.ts` desde ya. Los clientes nacen tipados y las specs siguientes solo regeneran.
 - **Sí:** script `npm run supabase:check` contra `/auth/v1/health`. Verifica URL y clave sin tablas y sin exponer una ruta pública.
 - **No:** ruta `/api/health`. Endpoint público innecesario.
