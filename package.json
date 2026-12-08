@@ -7,13 +7,18 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "supabase:check": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/check-supabase.ts",
+    "supabase:types": "supabase gen types typescript --project-id ozewfehtzzkkktrfoxkk --schema public > lib/supabase/database.types.ts"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "resend": "^6.42.0"
+    "resend": "^6.42.0",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
@@ -23,6 +28,7 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "prettier": "^3.10.2",
+    "supabase": "^3.5.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   }
