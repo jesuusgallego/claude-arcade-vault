@@ -694,63 +694,15 @@ a {
 }
 
 .cover-bricks {
-  background:
-    repeating-linear-gradient(
-        90deg,
-        #ff006e 0 32px,
-        #ffae00 32px 64px,
-        #00f5ff 64px 96px,
-        #00ff88 96px 128px
-      )
-      0 0/100% 32px,
-    #15151f;
-}
-.cover-bricks::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(
-    0deg,
-    transparent 0 32px,
-    rgba(0, 0, 0, 0.4) 32px 33px
-  );
+  background: #000 url("/covers/brickstorm.svg") center / cover no-repeat;
 }
 
 .cover-tetro {
-  background: radial-gradient(circle at 50% 100%, #2a004a, #0a0a18);
-}
-.cover-tetro::after {
-  content: "";
-  position: absolute;
-  inset: 20% 30% 0 30%;
-  background:
-    linear-gradient(#00f5ff, #00f5ff) 0 0/25% 33%,
-    linear-gradient(#ff006e, #ff006e) 25% 0/25% 33%,
-    linear-gradient(#f5ff00, #f5ff00) 50% 33%/25% 33%,
-    linear-gradient(#00ff88, #00ff88) 25% 66%/25% 33%,
-    linear-gradient(#ff7700, #ff7700) 50% 66%/25% 33%,
-    linear-gradient(#aa00ff, #aa00ff) 75% 33%/25% 33%;
-  background-repeat: no-repeat;
-  filter: drop-shadow(0 0 8px rgba(0, 245, 255, 0.4));
-  image-rendering: pixelated;
+  background: #000 url("/covers/blockfall.svg") center / cover no-repeat;
 }
 
 .cover-snake {
-  background: linear-gradient(135deg, #003a2a, #0a0a18);
-}
-.cover-snake::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image:
-    radial-gradient(circle at 70% 50%, var(--magenta) 0 6px, transparent 7px),
-    linear-gradient(90deg, var(--green) 0 40px, transparent 40px) 20% 50% /
-      200px 12px no-repeat,
-    linear-gradient(90deg, var(--green) 0 12px, transparent 12px)
-      calc(20% + 40px) calc(50% - 12px) / 12px 12px no-repeat,
-    linear-gradient(90deg, var(--green) 0 12px, transparent 12px)
-      calc(20% + 28px) calc(50% - 12px) / 12px 12px no-repeat;
-  filter: drop-shadow(0 0 6px rgba(0, 255, 136, 0.6));
+  background: #05050f url("/covers/snake.svg") center / cover no-repeat;
 }
 
 .cover-glot {
@@ -809,28 +761,7 @@ a {
 }
 
 .cover-rocas {
-  background: radial-gradient(circle at 50% 50%, #0a0a30, #000);
-}
-.cover-rocas::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(circle at 22% 30%, #888 0 18px, transparent 19px),
-    radial-gradient(circle at 75% 60%, #aaa 0 26px, transparent 27px),
-    radial-gradient(circle at 50% 80%, #777 0 14px, transparent 15px),
-    radial-gradient(circle at 88% 22%, var(--cyan) 0 2px, transparent 3px),
-    radial-gradient(circle at 12% 70%, var(--cyan) 0 2px, transparent 3px),
-    radial-gradient(circle at 60% 20%, var(--cyan) 0 2px, transparent 3px);
-}
-.cover-rocas::before {
-  content: "▲";
-  position: absolute;
-  left: 48%;
-  top: 44%;
-  color: var(--yellow);
-  font-size: 22px;
-  text-shadow: 0 0 8px var(--yellow);
+  background: #000 url("/covers/asteroids.svg") center / cover no-repeat;
 }
 
 .cover-rana {
