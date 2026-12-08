@@ -16,16 +16,34 @@ export type Database = {
     Tables: {
       games: {
         Row: {
+          cat: string;
+          color: string;
+          cover: string;
+          created_at: string;
           id: string;
+          long: string;
+          short: string;
           title: string;
         };
         ComputedFields: never;
         Insert: {
+          cat: string;
+          color: string;
+          cover: string;
+          created_at?: string;
           id: string;
+          long: string;
+          short: string;
           title: string;
         };
         Update: {
+          cat?: string;
+          color?: string;
+          cover?: string;
+          created_at?: string;
           id?: string;
+          long?: string;
+          short?: string;
           title?: string;
         };
         Relationships: [];
@@ -34,24 +52,27 @@ export type Database = {
         Row: {
           created_at: string;
           game_id: string;
-          id: number;
+          id: string;
           player_name: string;
           score: number;
+          user_id: string | null;
         };
         ComputedFields: never;
         Insert: {
           created_at?: string;
           game_id: string;
-          id?: never;
+          id?: string;
           player_name: string;
           score: number;
+          user_id?: string | null;
         };
         Update: {
           created_at?: string;
           game_id?: string;
-          id?: never;
+          id?: string;
           player_name?: string;
           score?: number;
+          user_id?: string | null;
         };
         Relationships: [
           {
@@ -65,42 +86,7 @@ export type Database = {
       };
     };
     Views: {
-      game_stats: {
-        Row: {
-          best: number | null;
-          game_id: string | null;
-          plays: number | null;
-        };
-        ComputedFields: never;
-        Relationships: [
-          {
-            foreignKeyName: "scores_game_id_fkey";
-            columns: ["game_id"];
-            isOneToOne: false;
-            referencedRelation: "games";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      leaderboard: {
-        Row: {
-          created_at: string | null;
-          game_id: string | null;
-          player_name: string | null;
-          rank: number | null;
-          score: number | null;
-        };
-        ComputedFields: never;
-        Relationships: [
-          {
-            foreignKeyName: "scores_game_id_fkey";
-            columns: ["game_id"];
-            isOneToOne: false;
-            referencedRelation: "games";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
+      [_ in never]: never;
     };
     Functions: {
       [_ in never]: never;
