@@ -20,6 +20,9 @@ El desarrollo sigue **Spec Driven Design** con las skills `/spec` y `/spec-impl`
 | 04   | Integración base con Supabase (clientes tipados, env, migraciones)    | Implementada |
 | 05   | Juego de asteroides jugable en canvas                                 | Implementada |
 | 06   | Tablas `games` y `scores` en Supabase + leaderboard real              | Implementada |
+| 07   | Juego BLOCKFALL (bloques que caen) + extracción de `GameShell`        | Implementada |
+| 08   | Juego BRICKSTORM (rompeladrillos)                                     | Implementada |
+| 09   | Juego SNAKE (serpiente sobre rejilla)                                 | Implementada |
 
 > Tras la spec 06 el código se adaptó al repositorio del curso: las rutas pasaron a inglés y el juego se llama `asteroids`. Las specs antiguas todavía mencionan rutas en español (`/juegos`, `/salon`, `/acerca`, `rocas`) y archivos que ya no existen (`lib/games.ts`, `lib/scores.ts`, `lib/session.ts`, `components/game-player.tsx`); el código actual manda.
 
@@ -50,18 +53,33 @@ Un hook `PostToolUse` (`.claude/hooks/format-and-lint.mjs`) ejecuta Prettier y E
 - `/` — landing (`app/page.tsx`), con `RevealObserver` para animaciones al hacer scroll.
 - `/games` — biblioteca (`GamesGrid`); `/games/[id]` — ficha del juego con su top de puntuaciones.
 - `/games/[id]/play` — reproductor genérico **simulado** (`GamePlayer.tsx`, la puntuación es ficticia).
-- `/games/asteroids/play` — único juego real: monta `components/games/AsteroidsGame.tsx` (canvas, cargado con `dynamic(..., { ssr: false })`) y guarda la puntuación con la Server Action `saveScoreAction` (`actions.ts`).
+- `/games/{asteroids,blockfall,brickstorm,snake}/play` — juegos reales (rutas estáticas que tienen prioridad sobre `[id]/play`). Ver «Juegos» abajo.
 - `/hall-of-fame` — Salón de la Fama con rankings reales por juego.
 - `/about` — Acerca de + formulario de contacto que hace `POST /api/contact` (Route Handler con Resend).
 - `/auth` — login **simulado**: guarda el nombre en `localStorage` (`av_user`) vía `app/context/UserContext.tsx`. Todavía no hay Supabase Auth.
 
-`components/Nav.tsx` es la navegación global. `references/` contiene las plantillas originales (`templates/`) y los juegos de partida (`started-games/`); es material de consulta, no código de la app. `demos/` es material del curso.
+`components/Nav.tsx` es la navegación global. `references/` contiene las plantillas originales (`templates/`), los juegos de partida (`started-games/`: `02-asteroids`, `03-tetris`, `04-arkanoid`) y recursos sueltos (`source-assets/`); es material de consulta, no código de la app. `demos/` es material del curso.
+
+## Juegos
+
+Cada juego real sigue el mismo patrón (establecido en la spec 05 y generalizado en la 07):
+
+- **Motor sin React** en `lib/<id>/` (`constants.ts`, `entities.ts`, `engine.ts`, y `levels.ts` en brickstorm): dibuja en un canvas y emite eventos (`onStats`, `onGameOver`). La excepción es asteroids, cuyo motor vive entero en `components/games/AsteroidsGame.tsx`.
+- **Componente canvas** `components/games/<Nombre>Game.tsx` (Client Component): crea el motor, le pasa `paused`/`over` y guarda los callbacks en refs para no recrearlo.
+- **Página** `app/games/<id>/play/page.tsx`: carga el componente con `dynamic(..., { ssr: false })` y lo envuelve en `components/games/GameShell.tsx`, el marco común (HUD con stats extra, botones, CRT, overlay de pausa, modal FIN DEL JUEGO y guardado).
+- **Guardado** con la Server Action compartida `saveScoreAction` (`app/games/actions.ts`), que valida nombre/puntuación, comprueba que el juego existe e invalida con `updateTag("scores")`.
+- **Catálogo**: una migración `supabase/migrations/*_add_<id>.sql` inserta su fila en `games`.
+- **Portada**: clase `cover-*` en `app/globals.css` que pinta un SVG de `public/covers/<id>.svg`.
+
+El listado de juegos implementados (id, título, descripción, categoría, color, portada, spec y origen) vive en `references/implemented-games.md`, que es la fuente de verdad: consúltalo en vez de mantener una copia aquí y añade una fila cada vez que se implemente un juego nuevo.
+
+Los juegos no usan el nombre ni el arte del juego original en el que se inspiran (marcas comerciales): ids y títulos propios y gráficos vectoriales neón originales.
 
 ## Datos: Supabase
 
 - Proyecto ref `ozewfehtzzkkktrfoxkk`, accesible también por el MCP `supabase` (`.mcp.json`).
-- Migraciones en `supabase/migrations/`. Esquema actual (la segunda migración rehace la primera):
-  - `games` — catálogo completo (`id` slug, `title`, `short`, `long`, `cat` ∈ ARCADE/PUZZLE/SHOOTER, `cover`, `color` ∈ cyan/magenta/yellow/green). Ahora solo contiene `asteroids`.
+- Migraciones en `supabase/migrations/`. Esquema actual (la segunda migración rehace la primera; las siguientes solo añaden filas a `games`):
+  - `games` — catálogo completo (`id` slug, `title`, `short`, `long`, `cat` ∈ ARCADE/PUZZLE/SHOOTER, `cover`, `color` ∈ cyan/magenta/yellow/green). Contiene `asteroids`, `blockfall`, `brickstorm` y `snake`.
   - `scores` — `id uuid`, `game_id` (FK a `games`), `player_name` (1–10 caracteres), `score` (0–10 000 000), `user_id uuid` nullable, `created_at`.
   - RLS activado: lectura pública e inserción anónima; sin update ni delete.
 - Clientes en `lib/supabase/`:
