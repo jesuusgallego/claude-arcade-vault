@@ -1,6 +1,6 @@
 # SPEC 05 — Juego ROCAS (asteroides) jugable
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 01
 > **Date:** 2026-12-08
 > **Objective:** Portar el juego de asteroides de `references/started-games/02-asteroids/` a un motor TypeScript que se ejecuta en un canvas dentro del reproductor de `/juegos/rocas/jugar` y comunica puntuación, vidas, nivel y fin de partida a la UI React existente.
