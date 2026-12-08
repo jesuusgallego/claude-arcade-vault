@@ -1303,6 +1303,57 @@ a {
     caret 0.8s steps(1) infinite;
   width: 0;
 }
+/* Guardado: botón bloqueado mientras guarda o sin nombre */
+.modal .input-row .btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+.modal .input-row input:disabled {
+  opacity: 0.6;
+}
+/* Guardado fallido: aviso magenta que tiembla una vez al aparecer */
+.save-error {
+  font-family: var(--pixel);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--magenta);
+  text-shadow: 0 0 8px rgba(255, 0, 110, 0.6);
+  margin: 4px 0 0;
+  animation: shake 0.35s ease-out;
+}
+
+/* Leyenda de controles bajo el CRT */
+.crt-legend {
+  margin: 18px auto 0;
+  max-width: 72ch;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.7;
+  letter-spacing: 0.08em;
+  color: var(--ink-dim);
+  text-align: center;
+  text-wrap: balance;
+}
+@media (max-width: 640px) {
+  .crt-legend {
+    font-size: 11px;
+    letter-spacing: 0.04em;
+  }
+  .modal .input-row {
+    flex-direction: column;
+  }
+  .modal .input-row input {
+    flex: none;
+    min-width: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .save-error {
+    animation: none;
+  }
+}
 @keyframes typewriter {
   to {
     width: 22ch;
