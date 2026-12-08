@@ -1,6 +1,6 @@
 # SPEC 02 — Landing de inicio (Home)
 
-> **Status:** Aceptado
+> **Status:** Implementado
 > **Depends on:** SPEC 01
 > **Date:** 2026-12-07
 > **Objective:** Portar la landing de `references/templates/home-about/home.jsx` a la ruta `/`, mover la Biblioteca a `/biblioteca` y añadir "Inicio" y "Acerca de" (deshabilitado) al Nav, sin implementar la página About.

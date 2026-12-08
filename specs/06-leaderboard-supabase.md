@@ -1,6 +1,6 @@
 # SPEC 06 — Leaderboard y tabla de juegos en Supabase
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 01, SPEC 04, SPEC 05
 > **Date:** 2026-12-08
 > **Objective:** Crear las tablas `games` y `scores` en Supabase, guardar ahí las puntuaciones del modal FIN DEL JUEGO y mostrar rankings reales (mejor marca por jugador) en `/salon` y en la ficha `/juegos/[id]`.
