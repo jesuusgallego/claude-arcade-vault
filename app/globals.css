@@ -893,6 +893,50 @@ a { color: inherit; text-decoration: none; }
 @keyframes typewriter { to { width: 22ch; } }
 @keyframes caret { 50% { border-color: transparent; } }
 
+/* SPEC 06: guardado en Supabase. Botón en espera y fallo de guardado. */
+.modal .input-row .btn:disabled { cursor: not-allowed; opacity: 0.45; box-shadow: none; filter: saturate(0.4); }
+.modal .input-row .btn[aria-busy="true"] { opacity: 0.8; cursor: progress; animation: pxblink 0.9s steps(2) infinite; }
+.save-error {
+  display: inline-flex; align-items: center; gap: 10px;
+  margin-top: 2px; padding: 8px 12px;
+  font-family: var(--pixel); font-size: 10px; letter-spacing: 0.12em;
+  color: var(--magenta); text-shadow: 0 0 8px rgba(255,0,110,0.55);
+  border: 1px solid rgba(255,0,110,0.45); background: rgba(255,0,110,0.07);
+  animation: shake 0.4s;
+}
+.save-error::before { content: "✕"; font-size: 12px; }
+
+/* SPEC 06: ranking vacío o sin conexión (ficha y Salón). */
+.lb-state {
+  position: relative;
+  margin: 14px; padding: 28px 16px;
+  text-align: center;
+  /* Mono y no pixel: la fuente pixel no tiene glifo para la Í de "TODAVÍA". */
+  font-family: var(--mono); font-size: 12px; line-height: 1.8; letter-spacing: 0.2em;
+  color: var(--ink-dim);
+}
+/* Marco discontinuo: la tabla de récords en blanco, esperando su primer nombre. */
+.lb-state::before { content: ""; position: absolute; inset: 0; border: 1px dashed rgba(0,245,255,0.22); pointer-events: none; }
+.lb-state::after { content: "_"; margin-left: 4px; color: var(--cyan); text-shadow: 0 0 6px rgba(0,245,255,0.6); animation: blink 1s steps(1) infinite; }
+/* Sin señal: rayado de estática en lugar del cursor. */
+.lb-state.is-error {
+  color: var(--magenta); text-shadow: 0 0 8px rgba(255,0,110,0.45);
+  background: repeating-linear-gradient(0deg, rgba(255,0,110,0.06) 0 2px, transparent 2px 5px);
+}
+.lb-state.is-error::before { border-color: rgba(255,0,110,0.4); }
+.lb-state.is-error::after { content: none; }
+.hall-table .lb-state { margin: 18px; padding: 40px 16px; }
+
+@media (max-width: 560px) {
+  .modal .input-row { flex-wrap: wrap; }
+  .modal .input-row input { flex-basis: 100%; }
+  .modal .input-row .btn { flex: 1; }
+  .lb-state, .hall-table .lb-state { margin: 12px; padding: 24px 12px; font-size: 11px; letter-spacing: 0.14em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .save-error, .lb-state::after, .modal .input-row .btn[aria-busy="true"] { animation: none; }
+}
+
 /* ===== auth ===== */
 .av-auth-wrap {
   display: flex; align-items: center; justify-content: center;

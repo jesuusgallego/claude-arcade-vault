@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { saveScoreAction } from "@/app/juegos/[id]/jugar/actions";
 import { RocasCanvas, type RocasHandle } from "@/components/games/rocas-canvas";
 import type { Game } from "@/lib/games";
 import { POWERUP_DURATION } from "@/lib/rocas/constants";
 import type { RocasStats } from "@/lib/rocas/engine";
 import { saveScore, useUser } from "@/lib/session";
+
+type SaveState = "idle" | "saving" | "saved" | "error";
 
 const TICK_MS = 220;
 const INITIAL = { score: 0, level: 1 };
@@ -27,7 +30,9 @@ export function GamePlayer({ game }: { game: Game }) {
   const [progress, setProgress] = useState(INITIAL);
   const [paused, setPaused] = useState(false);
   const [over, setOver] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [saveState, setSaveState] = useState<SaveState>("idle");
+  // Guarda contra dos clics antes de que React pinte el botón deshabilitado.
+  const savingRef = useRef(false);
   // null = usar el nombre por defecto (usuario o INVITADO); el usuario llega tras hidratar.
   const [nameOverride, setNameOverride] = useState<string | null>(null);
   const name = nameOverride ?? user?.name ?? "INVITADO";
@@ -54,7 +59,7 @@ export function GamePlayer({ game }: { game: Game }) {
     setProgress(INITIAL);
     setPaused(false);
     setOver(false);
-    setSaved(false);
+    setSaveState("idle");
   };
 
   const onRocasGameOver = (finalScore: number) => {
@@ -77,9 +82,31 @@ export function GamePlayer({ game }: { game: Game }) {
     else setOver(true);
   };
 
-  const onSave = () => {
-    saveScore({ game: game.id, score, name });
-    setSaved(true);
+  const trimmedName = name.trim();
+
+  // Supabase primero; av_scores solo si el servidor confirma el guardado.
+  const onSave = async () => {
+    if (savingRef.current || !trimmedName) return;
+    savingRef.current = true;
+    setSaveState("saving");
+    try {
+      const result = await saveScoreAction({
+        gameId: game.id,
+        name: trimmedName,
+        score,
+      });
+      if (result.ok) {
+        saveScore({ game: game.id, score, name: trimmedName });
+        setSaveState("saved");
+      } else {
+        setSaveState("error");
+      }
+    } catch {
+      // La propia llamada a la Server Action falló (red caída, servidor parado).
+      setSaveState("error");
+    } finally {
+      savingRef.current = false;
+    }
   };
 
   const fmt = (n: number) => n.toLocaleString("es-ES");
@@ -222,21 +249,37 @@ export function GamePlayer({ game }: { game: Game }) {
             <h2 id="game-over-title">FIN DEL JUEGO</h2>
             <div className="final-label">PUNTUACIÓN FINAL</div>
             <div className="final">{fmt(score)}</div>
-            {!saved ? (
-              <div className="input-row">
-                <input
-                  value={name}
-                  onChange={(e) =>
-                    setNameOverride(e.target.value.toUpperCase().slice(0, 10))
-                  }
-                  placeholder="TUS INICIALES"
-                  aria-label="Tus iniciales"
-                  autoFocus
-                />
-                <button type="button" className="btn yellow" onClick={onSave}>
-                  GUARDAR PUNTUACIÓN
-                </button>
-              </div>
+            {saveState !== "saved" ? (
+              <>
+                <div className="input-row">
+                  <input
+                    value={name}
+                    onChange={(e) =>
+                      setNameOverride(e.target.value.toUpperCase().slice(0, 10))
+                    }
+                    placeholder="TUS INICIALES"
+                    aria-label="Tus iniciales"
+                    disabled={saveState === "saving"}
+                    autoFocus
+                  />
+                  <button
+                    type="button"
+                    className="btn yellow"
+                    onClick={onSave}
+                    disabled={saveState === "saving" || !trimmedName}
+                    aria-busy={saveState === "saving"}
+                  >
+                    {saveState === "saving"
+                      ? "GUARDANDO…"
+                      : "GUARDAR PUNTUACIÓN"}
+                  </button>
+                </div>
+                {saveState === "error" && (
+                  <div className="save-error" role="alert">
+                    NO SE PUDO GUARDAR
+                  </div>
+                )}
+              </>
             ) : (
               <div className="toast-saved" role="status">
                 ▸ PUNTUACIÓN GUARDADA_
