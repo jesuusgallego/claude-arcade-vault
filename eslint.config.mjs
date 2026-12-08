@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Material de consulta y del curso, no código de la app.
+    "references/**",
+    "demos/**",
   ]),
 ]);
 

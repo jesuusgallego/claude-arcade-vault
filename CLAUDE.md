@@ -27,6 +27,8 @@ El desarrollo sigue **Spec Driven Design** con las skills `/spec` y `/spec-impl`
 
 Usa siempre /frontend-design para hacer la interfaz de usuario
 
+`/add-game <referencia o descripción>` (`.claude/skills/add-game/`) genera la spec `specs/NN-juego-<id>.md` de un juego nuevo (motor canvas + fila en `games` + leaderboard), portado de `references/started-games/` o desde cero, siguiendo el proceso del skill `/spec`. Solo escribe la spec.
+
 ## Comandos
 
 ```bash
