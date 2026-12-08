@@ -44,3 +44,6 @@ next-env.d.ts
 # MCP PlayWright
 
 .playwright-mcp
+
+# Proyecto de referencia del curso
+/arcade-vault-fin-seccion-09/
