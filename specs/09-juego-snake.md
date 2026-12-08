@@ -1,6 +1,6 @@
 # SPEC 09 — Juego SNAKE jugable con leaderboard
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 05, SPEC 06, SPEC 07
 > **Date:** 2026-12-08
 > **Objective:** Crear un juego de serpiente sobre rejilla como motor TypeScript en canvas vectorial neón dentro de `/games/snake/play`, con su fila en el catálogo de Supabase y su ranking real en la ficha y el Salón.
