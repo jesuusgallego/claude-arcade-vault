@@ -32,6 +32,10 @@ Usa siempre /frontend-design para hacer la interfaz de usuario
 
 `/add-game <referencia o descripción>` (`.claude/skills/add-game/`) genera la spec `specs/NN-juego-<id>.md` de un juego nuevo (motor canvas + fila en `games` + leaderboard), portado de `references/started-games/` o desde cero, siguiendo el proceso del skill `/spec`. Solo escribe la spec.
 
+## Agentes
+
+`game-planner` (`.claude/agents/game-planner.md`) planifica y decide qué juego nuevo encaja en la plataforma (huecos de categoría/color, viabilidad en canvas, originalidad). Tiene memoria persistente de proyecto en `.claude/agent-memory/game-planner/` para recordar las instrucciones que se le dieron antes, y apunta sus propuestas en `references/game-suggestions-to-do.md`. No escribe specs: el siguiente paso es `/add-game`.
+
 ## Comandos
 
 ```bash
