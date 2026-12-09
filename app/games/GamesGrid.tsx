@@ -45,7 +45,7 @@ function GameCard({ game }: { game: GameRow }) {
         <div className="desc">{game.short}</div>
         <div className="row">
           <Link
-            href={`/games/${game.id}`}
+            href={`/games/${game.id}/play`}
             className={`btn ${btnColor}`}
             onClick={(e) => e.stopPropagation()}
           >

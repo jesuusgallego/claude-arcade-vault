@@ -1773,6 +1773,36 @@ a {
   }
 }
 
+/* Escritorio: el CRT se ajusta a la altura de la ventana (sin scroll) y queda centrado */
+@media (min-width: 721px) and (pointer: fine) {
+  /* El pie de página roba altura al juego: se oculta en el reproductor */
+  body:has(.av-player) footer {
+    display: none;
+  }
+  .av-player {
+    max-width: 1500px;
+    margin: 8px auto 0;
+    padding: 0 24px 8px;
+  }
+  .player-hud {
+    margin-bottom: 10px;
+    padding: 10px 16px;
+  }
+  .crt {
+    padding: 16px;
+    /* 4:3 de la pantalla según la altura libre; --player-chrome = resto de elementos */
+    --player-chrome: 246px;
+    width: min(100%, calc((100dvh - var(--player-chrome)) * 4 / 3 + 32px));
+    margin-inline: auto;
+  }
+  .crt-bottom {
+    margin-top: 10px;
+  }
+  .crt-legend {
+    margin-top: 10px;
+  }
+}
+
 /* La leyenda de teclado no aplica en dispositivos táctiles */
 @media (pointer: coarse) {
   .crt-legend {
