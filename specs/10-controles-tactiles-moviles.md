@@ -1,6 +1,6 @@
 # SPEC 10 — Controles táctiles y layout móvil para los juegos
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 05, SPEC 07, SPEC 08, SPEC 09
 > **Date:** 2026-12-09
 > **Objective:** Hacer que asteroids, blockfall, brickstorm y snake se jueguen en móviles mediante botones táctiles en pantalla que emiten teclas sintéticas, sin modificar ningún motor, y con un layout del reproductor adaptado a pantallas verticales.
