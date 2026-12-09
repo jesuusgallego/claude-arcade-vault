@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useState } from "react";
 import GameShell from "@/components/games/GameShell";
+import { TOUCH_LAYOUTS } from "@/lib/touch-controls";
 
 const AsteroidsGame = dynamic(
   () => import("@/components/games/AsteroidsGame"),
@@ -43,6 +44,7 @@ export default function AsteroidsPlay() {
         },
       ]}
       onRestart={handleRestart}
+      touchControls={TOUCH_LAYOUTS.asteroids}
     >
       {({ paused, over, onGameOver, skin }) => (
         <AsteroidsGame

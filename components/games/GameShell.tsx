@@ -12,6 +12,8 @@ import {
   isSkinId,
   type SkinId,
 } from "@/lib/skins";
+import type { TouchLayout } from "@/lib/touch-controls";
+import TouchControls from "./TouchControls";
 
 export type HudStat = { label: string; value: string; className?: string };
 
@@ -39,6 +41,8 @@ type Props = {
   stats: HudStat[];
   /** La página resetea sus stats. */
   onRestart(): void;
+  /** Botones táctiles bajo el CRT (solo punteros gruesos). Opcional. */
+  touchControls?: TouchLayout;
   children(api: GameApi): React.ReactNode;
 };
 
@@ -53,6 +57,7 @@ export default function GameShell({
   score,
   stats,
   onRestart,
+  touchControls,
   children,
 }: Props) {
   const { user } = useUser();
@@ -142,7 +147,22 @@ export default function GameShell({
   }
 
   return (
-    <div className="av-player fade-in">
+    <div
+      className="av-player fade-in"
+      onContextMenu={
+        touchControls
+          ? (e) => {
+              // Evita el menú contextual al mantener pulsado, salvo en el input.
+              if (
+                e.target instanceof Element &&
+                e.target.closest("input, textarea")
+              )
+                return;
+              e.preventDefault();
+            }
+          : undefined
+      }
+    >
       <div className="player-hud">
         <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
           <div className="hud-stat">
@@ -246,6 +266,10 @@ export default function GameShell({
           <span>CARGA · 1MB</span>
         </div>
       </div>
+
+      {touchControls && (
+        <TouchControls layout={touchControls} disabled={paused || over} />
+      )}
 
       <p className="crt-legend">{legend}</p>
 

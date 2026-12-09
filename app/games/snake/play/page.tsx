@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useState } from "react";
 import GameShell from "@/components/games/GameShell";
 import type { SnakeStats } from "@/lib/snake/engine";
+import { TOUCH_LAYOUTS } from "@/lib/touch-controls";
 
 const SnakeGame = dynamic(() => import("@/components/games/SnakeGame"), {
   ssr: false,
@@ -36,6 +37,7 @@ export default function SnakePlay() {
         },
       ]}
       onRestart={handleRestart}
+      touchControls={TOUCH_LAYOUTS.snake}
     >
       {({ paused, over, onGameOver, skin }) => (
         <SnakeGame

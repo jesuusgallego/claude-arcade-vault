@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useState } from "react";
 import GameShell from "@/components/games/GameShell";
 import type { BrickstormStats } from "@/lib/brickstorm/engine";
+import { TOUCH_LAYOUTS } from "@/lib/touch-controls";
 
 const BrickstormGame = dynamic(
   () => import("@/components/games/BrickstormGame"),
@@ -37,6 +38,7 @@ export default function BrickstormPlay() {
         },
       ]}
       onRestart={handleRestart}
+      touchControls={TOUCH_LAYOUTS.brickstorm}
     >
       {({ paused, over, onGameOver, skin }) => (
         <BrickstormGame

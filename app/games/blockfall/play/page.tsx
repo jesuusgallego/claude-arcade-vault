@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useState } from "react";
 import GameShell from "@/components/games/GameShell";
 import type { BlockfallStats } from "@/lib/blockfall/engine";
+import { TOUCH_LAYOUTS } from "@/lib/touch-controls";
 
 const BlockfallGame = dynamic(
   () => import("@/components/games/BlockfallGame"),
@@ -33,6 +34,7 @@ export default function BlockfallPlay() {
         },
       ]}
       onRestart={handleRestart}
+      touchControls={TOUCH_LAYOUTS.blockfall}
     >
       {({ paused, over, onGameOver, skin }) => (
         <BlockfallGame
