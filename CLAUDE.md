@@ -36,6 +36,8 @@ Usa siempre /frontend-design para hacer la interfaz de usuario
 
 `game-planner` (`.claude/agents/game-planner.md`) planifica y decide qué juego nuevo encaja en la plataforma (huecos de categoría/color, viabilidad en canvas, originalidad). Tiene memoria persistente de proyecto en `.claude/agent-memory/game-planner/` para recordar las instrucciones que se le dieron antes, y apunta sus propuestas en `references/game-suggestions-to-do.md`. No escribe specs: el siguiente paso es `/add-game`.
 
+`game-jam` (`.claude/agents/game-jam.md`) recibe un tema, diseña un único juego que los combine y escribe en `specs/game-jam/<game-id>/` un `README.md` y 2–3 specs completas (`variante-a-*.md`, `variante-b-*.md`…), una por variante del mismo juego, con el formato de las specs 07–09. Solo escribe specs; la variante elegida pasa a `specs/NN-juego-<id>.md`.
+
 ## Comandos
 
 ```bash
