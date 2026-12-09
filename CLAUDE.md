@@ -23,6 +23,7 @@ El desarrollo sigue **Spec Driven Design** con las skills `/spec` y `/spec-impl`
 | 07   | Juego BLOCKFALL (bloques que caen) + extracción de `GameShell`        | Implementada |
 | 08   | Juego BRICKSTORM (rompeladrillos)                                     | Implementada |
 | 09   | Juego SNAKE (serpiente sobre rejilla)                                 | Implementada |
+| 11   | Gamepad MK-II para los controles táctiles (D-pad + A/B)               | En curso     |
 
 > Tras la spec 06 el código se adaptó al repositorio del curso: las rutas pasaron a inglés y el juego se llama `asteroids`. Las specs antiguas todavía mencionan rutas en español (`/juegos`, `/salon`, `/acerca`, `rocas`) y archivos que ya no existen (`lib/games.ts`, `lib/scores.ts`, `lib/session.ts`, `components/game-player.tsx`); el código actual manda.
 
