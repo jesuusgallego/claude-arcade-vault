@@ -1267,6 +1267,103 @@ a {
   text-align: center;
   text-wrap: balance;
 }
+
+/* Controles táctiles bajo el CRT (solo punteros gruesos) */
+.touch-controls {
+  display: none;
+}
+@media (pointer: coarse) {
+  .touch-controls {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 16px auto 0;
+    max-width: 720px;
+    padding: 0 4px calc(8px + env(safe-area-inset-bottom));
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: none;
+  }
+  .touch-move,
+  .touch-actions {
+    display: flex;
+    gap: 10px;
+  }
+  .touch-actions {
+    flex-direction: row-reverse;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+  .touch-move-cross {
+    display: grid;
+    grid-template-columns: repeat(3, 64px);
+    grid-template-rows: repeat(3, 64px);
+    gap: 6px;
+  }
+  .touch-move-cross .touch-btn-up {
+    grid-area: 1 / 2;
+  }
+  .touch-move-cross .touch-btn-left {
+    grid-area: 2 / 1;
+  }
+  .touch-move-cross .touch-btn-right {
+    grid-area: 2 / 3;
+  }
+  .touch-move-cross .touch-btn-down {
+    grid-area: 3 / 2;
+  }
+
+  .touch-btn {
+    --tone: var(--cyan);
+    min-width: 64px;
+    min-height: 64px;
+    padding: 0 14px;
+    font-family: var(--pixel);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--tone);
+    background: rgba(10, 6, 24, 0.75);
+    border: 2px solid var(--tone);
+    border-radius: 14px;
+    box-shadow:
+      0 0 10px color-mix(in srgb, var(--tone) 45%, transparent),
+      inset 0 0 12px color-mix(in srgb, var(--tone) 20%, transparent);
+    text-shadow: 0 0 6px var(--tone);
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    cursor: pointer;
+  }
+  .touch-btn:active:not(:disabled) {
+    color: #0a0618;
+    background: var(--tone);
+    text-shadow: none;
+  }
+  .touch-btn:disabled {
+    opacity: 0.35;
+    box-shadow: none;
+  }
+  .touch-btn-magenta {
+    --tone: var(--magenta);
+  }
+  .touch-btn-yellow {
+    --tone: var(--yellow);
+  }
+  .touch-btn-green {
+    --tone: var(--green);
+  }
+  /* Símbolos de flecha más grandes que las etiquetas de texto */
+  .touch-btn-left,
+  .touch-btn-right,
+  .touch-btn-up,
+  .touch-btn-down {
+    font-size: 20px;
+  }
+}
 @media (max-width: 640px) {
   .crt-legend {
     font-size: 11px;
@@ -1624,6 +1721,92 @@ a {
   }
   .av-player {
     padding: 0 16px 32px;
+  }
+}
+
+/* Reproductor en pantallas estrechas: CRT a todo el ancho y HUD compacto */
+@media (max-width: 720px) {
+  .av-player {
+    margin: 16px auto;
+    padding: 0 12px 24px;
+  }
+  .player-hud {
+    gap: 10px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+  /* El contenedor de stats lleva el gap en línea, de ahí el !important */
+  .player-hud > div:first-child {
+    gap: 8px 16px !important;
+  }
+  .hud-stat {
+    gap: 2px;
+  }
+  .hud-stat .v {
+    font-size: 13px;
+  }
+  .hud-actions {
+    flex-wrap: wrap;
+    gap: 6px;
+    width: 100%;
+  }
+  .hud-actions .btn {
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+  .crt {
+    padding: 10px;
+    border-radius: 16px;
+    box-shadow:
+      0 0 0 3px #1b1b22,
+      0 0 0 4px #2a2a35,
+      0 16px 40px -16px rgba(0, 245, 255, 0.35);
+  }
+  .crt-screen {
+    border-radius: 8px / 16px;
+  }
+  .crt-bottom {
+    margin-top: 8px;
+    padding: 0 2px;
+    font-size: 7px;
+    letter-spacing: 0.08em;
+  }
+}
+
+/* Escritorio: el CRT se ajusta a la altura de la ventana (sin scroll) y queda centrado */
+@media (min-width: 721px) and (pointer: fine) {
+  /* El pie de página roba altura al juego: se oculta en el reproductor */
+  body:has(.av-player) footer {
+    display: none;
+  }
+  .av-player {
+    max-width: 1500px;
+    margin: 8px auto 0;
+    padding: 0 24px 8px;
+  }
+  .player-hud {
+    margin-bottom: 10px;
+    padding: 10px 16px;
+  }
+  .crt {
+    padding: 16px;
+    /* 4:3 de la pantalla según la altura libre; --player-chrome = resto de elementos */
+    --player-chrome: 246px;
+    width: min(100%, calc((100dvh - var(--player-chrome)) * 4 / 3 + 32px));
+    margin-inline: auto;
+  }
+  .crt-bottom {
+    margin-top: 10px;
+  }
+  .crt-legend {
+    margin-top: 10px;
+  }
+}
+
+/* La leyenda de teclado no aplica en dispositivos táctiles */
+@media (pointer: coarse) {
+  .crt-legend {
+    display: none;
   }
 }
 
