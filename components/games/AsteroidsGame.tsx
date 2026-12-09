@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { SKINS, type Skin } from "@/lib/asteroids/constants";
+import { DEFAULT_SKIN, type SkinId } from "@/lib/skins";
 
 interface AsteroidsGameProps {
   paused: boolean;
+  skin?: SkinId;
   onScoreChange: (score: number) => void;
   onLivesChange: (lives: number) => void;
   onLevelChange: (level: number) => void;
@@ -12,6 +15,7 @@ interface AsteroidsGameProps {
 
 export default function AsteroidsGame({
   paused,
+  skin = DEFAULT_SKIN,
   onScoreChange,
   onLivesChange,
   onLevelChange,
@@ -21,6 +25,7 @@ export default function AsteroidsGame({
 
   // Refs so the game loop always reads the latest prop values without re-running the effect
   const pausedRef = useRef(paused);
+  const skinRef = useRef<SkinId>(skin);
   const cbScore = useRef(onScoreChange);
   const cbLives = useRef(onLivesChange);
   const cbLevel = useRef(onLevelChange);
@@ -29,6 +34,10 @@ export default function AsteroidsGame({
   useEffect(() => {
     pausedRef.current = paused;
   }, [paused]);
+  // setSkin: se aplica en caliente, sin reiniciar la partida
+  useEffect(() => {
+    skinRef.current = skin;
+  }, [skin]);
   useEffect(() => {
     cbScore.current = onScoreChange;
   }, [onScoreChange]);
@@ -84,6 +93,18 @@ export default function AsteroidsGame({
     const randInt = (min: number, max: number) =>
       Math.floor(rand(min, max + 1));
 
+    // ── Skin helpers ─────────────────────────────────────────────────────────
+    const snap = (skin: Skin, v: number) =>
+      skin.pixelated ? Math.round(v / 4) * 4 : v;
+    const setGlow = (skin: Skin, color: string) => {
+      ctx.shadowBlur = skin.glow;
+      ctx.shadowColor = color;
+    };
+    const setLine = (skin: Skin) => {
+      ctx.lineJoin = skin.pixelated ? "miter" : "round";
+      ctx.lineCap = skin.pixelated ? "square" : "butt";
+    };
+
     // ── Bullet ───────────────────────────────────────────────────────────────
     class Bullet {
       x: number;
@@ -109,11 +130,24 @@ export default function AsteroidsGame({
         this.ttl -= dt;
         if (this.ttl <= 0) this.dead = true;
       }
-      draw() {
-        ctx.fillStyle = "#fff";
-        ctx.beginPath();
-        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
-        ctx.fill();
+      draw(skin: Skin) {
+        ctx.save();
+        ctx.fillStyle = skin.bullet;
+        setGlow(skin, skin.bullet);
+        if (skin.pixelated) {
+          const s = skin.bulletSize * 2;
+          ctx.fillRect(
+            snap(skin, this.x) - s / 2,
+            snap(skin, this.y) - s / 2,
+            s,
+            s,
+          );
+        } else {
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, skin.bulletSize, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
       }
     }
 
@@ -165,17 +199,21 @@ export default function AsteroidsGame({
           new Asteroid(this.x, this.y, this.size - 1),
         ];
       }
-      draw() {
+      draw(skin: Skin) {
         ctx.save();
-        ctx.translate(this.x, this.y);
+        ctx.translate(snap(skin, this.x), snap(skin, this.y));
         ctx.rotate(this.rot);
-        ctx.strokeStyle = "#fff";
-        ctx.lineWidth = 1.5;
-        ctx.lineJoin = "round";
+        ctx.strokeStyle = skin.asteroid;
+        ctx.lineWidth = skin.lineWidth;
+        setLine(skin);
+        setGlow(skin, skin.asteroid);
         ctx.beginPath();
-        ctx.moveTo(this.verts[0][0], this.verts[0][1]);
+        ctx.moveTo(snap(skin, this.verts[0][0]), snap(skin, this.verts[0][1]));
         for (let i = 1; i < this.verts.length; i++)
-          ctx.lineTo(this.verts[i][0], this.verts[i][1]);
+          ctx.lineTo(
+            snap(skin, this.verts[i][0]),
+            snap(skin, this.verts[i][1]),
+          );
         ctx.closePath();
         ctx.stroke();
         ctx.restore();
@@ -236,16 +274,17 @@ export default function AsteroidsGame({
         const oy = this.y + Math.sin(this.angle) * NOSE;
         return [new Bullet(ox, oy, this.angle)];
       }
-      draw() {
+      draw(skin: Skin) {
         if (this.dead) return;
         if (this.invincible > 0 && Math.floor(this.invincible * 8) % 2 === 0)
           return;
         ctx.save();
-        ctx.translate(this.x, this.y);
+        ctx.translate(snap(skin, this.x), snap(skin, this.y));
         ctx.rotate(this.angle);
-        ctx.strokeStyle = "#fff";
-        ctx.lineWidth = 1.5;
-        ctx.lineJoin = "round";
+        ctx.strokeStyle = skin.ship;
+        ctx.lineWidth = skin.lineWidth;
+        setLine(skin);
+        setGlow(skin, skin.ship);
         ctx.beginPath();
         ctx.moveTo(20, 0);
         ctx.lineTo(-12, -9);
@@ -258,7 +297,8 @@ export default function AsteroidsGame({
           ctx.moveTo(-8, -4);
           ctx.lineTo(-8 - rand(6, 14), 0);
           ctx.lineTo(-8, 4);
-          ctx.strokeStyle = "rgba(255, 130, 0, 0.85)";
+          ctx.strokeStyle = skin.thrust;
+          setGlow(skin, skin.thrust);
           ctx.stroke();
         }
         ctx.restore();
@@ -291,14 +331,22 @@ export default function AsteroidsGame({
         this.ttl -= dt;
         if (this.ttl <= 0) this.dead = true;
       }
-      draw() {
+      draw(skin: Skin) {
         const alpha = this.ttl / this.life;
-        ctx.strokeStyle = `rgba(255,255,255,${alpha.toFixed(2)})`;
-        ctx.lineWidth = 1;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        ctx.strokeStyle = skin.particle;
+        ctx.lineWidth = skin.particleLineWidth;
+        setLine(skin);
+        setGlow(skin, skin.particle);
         ctx.beginPath();
-        ctx.moveTo(this.x, this.y);
-        ctx.lineTo(this.x - this.vx * 0.05, this.y - this.vy * 0.05);
+        ctx.moveTo(snap(skin, this.x), snap(skin, this.y));
+        ctx.lineTo(
+          snap(skin, this.x - this.vx * 0.05),
+          snap(skin, this.y - this.vy * 0.05),
+        );
         ctx.stroke();
+        ctx.restore();
       }
     }
 
@@ -427,13 +475,14 @@ export default function AsteroidsGame({
     }
 
     // ── Draw ─────────────────────────────────────────────────────────────────
-    function drawLifeIcon(x: number, y: number) {
+    function drawLifeIcon(skin: Skin, x: number, y: number) {
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(-Math.PI / 2);
-      ctx.strokeStyle = "#fff";
-      ctx.lineWidth = 1.2;
-      ctx.lineJoin = "round";
+      ctx.strokeStyle = skin.ship;
+      ctx.lineWidth = skin.lifeLineWidth;
+      setLine(skin);
+      setGlow(skin, skin.ship);
       ctx.beginPath();
       ctx.moveTo(9, 0);
       ctx.lineTo(-6, -5);
@@ -444,24 +493,28 @@ export default function AsteroidsGame({
       ctx.restore();
     }
 
-    function drawHUD() {
-      ctx.fillStyle = "#fff";
-      ctx.font = "15px monospace";
+    function drawHUD(skin: Skin) {
+      ctx.save();
+      ctx.fillStyle = skin.hud;
+      ctx.font = skin.hudFont;
+      setGlow(skin, skin.hud);
       ctx.textAlign = "left";
       ctx.fillText(`SCORE  ${score}`, 14, 26);
       ctx.textAlign = "center";
       ctx.fillText(`NIVEL ${level}`, W / 2, 26);
-      for (let i = 0; i < lives; i++) drawLifeIcon(W - 16 - i * 22, 18);
+      ctx.restore();
+      for (let i = 0; i < lives; i++) drawLifeIcon(skin, W - 16 - i * 22, 18);
     }
 
     function draw() {
-      ctx.fillStyle = "#000";
+      const skin = SKINS[skinRef.current];
+      ctx.fillStyle = skin.background;
       ctx.fillRect(0, 0, W, H);
-      particles.forEach((p) => p.draw());
-      asteroids.forEach((a) => a.draw());
-      bullets.forEach((b) => b.draw());
-      ship.draw();
-      drawHUD();
+      particles.forEach((p) => p.draw(skin));
+      asteroids.forEach((a) => a.draw(skin));
+      bullets.forEach((b) => b.draw(skin));
+      ship.draw(skin);
+      drawHUD(skin);
       // GAME OVER overlay removed — React modal handles it
     }
 

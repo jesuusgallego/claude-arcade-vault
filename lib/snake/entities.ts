@@ -5,7 +5,6 @@ import {
   FLASH_R_FROM,
   FLASH_R_TO,
   H,
-  PALETTE,
   ROWS,
   SAFE_AHEAD,
   SAFE_RADIUS,
@@ -13,13 +12,14 @@ import {
   STEP_DEC,
   STEP_MIN,
   W,
+  type Skin,
 } from "./constants";
 
 export type Dir = "up" | "down" | "left" | "right";
 export type Cell = { x: number; y: number }; // columna 0–31, fila 0–23
 export type FruitKind = "apple" | "lemon" | "berry" | "cherry";
 export type Fruit = Cell & { kind: FruitKind };
-export type Flash = { x: number; y: number; color: string; elapsed: number }; // centro en px, elapsed en s
+export type Flash = { x: number; y: number; kind: FruitKind; elapsed: number }; // centro en px, elapsed en s
 
 export const FRUIT_KINDS: readonly FruitKind[] = [
   "apple",
@@ -106,12 +106,12 @@ export function placeObstacles(
 
 // ---------------------------------------------------------------- dibujo
 
-export function drawGrid(ctx: CanvasRenderingContext2D): void {
-  ctx.fillStyle = PALETTE.bg;
+export function drawGrid(ctx: CanvasRenderingContext2D, skin: Skin): void {
+  ctx.fillStyle = skin.bg;
   ctx.fillRect(0, 0, W, H);
 
-  ctx.strokeStyle = PALETTE.grid;
-  ctx.lineWidth = 1;
+  ctx.strokeStyle = skin.grid;
+  ctx.lineWidth = skin.gridLine;
   ctx.beginPath();
   for (let x = 1; x < COLS; x++) {
     ctx.moveTo(x * CELL + 0.5, 0);
@@ -123,22 +123,27 @@ export function drawGrid(ctx: CanvasRenderingContext2D): void {
   }
   ctx.stroke();
 
-  ctx.strokeStyle = PALETTE.frame;
-  ctx.lineWidth = 2;
-  ctx.strokeRect(1, 1, W - 2, H - 2);
+  ctx.strokeStyle = skin.frame;
+  ctx.lineWidth = skin.frameLine;
+  ctx.strokeRect(
+    skin.frameLine / 2,
+    skin.frameLine / 2,
+    W - skin.frameLine,
+    H - skin.frameLine,
+  );
 }
 
 const SEG_MARGIN = 2;
 const SEG_RADIUS = 5;
 
-function segmentPath(ctx: CanvasRenderingContext2D, c: Cell): void {
+function segmentPath(ctx: CanvasRenderingContext2D, c: Cell, skin: Skin): void {
   ctx.beginPath();
   ctx.roundRect(
     c.x * CELL + SEG_MARGIN,
     c.y * CELL + SEG_MARGIN,
     CELL - SEG_MARGIN * 2,
     CELL - SEG_MARGIN * 2,
-    SEG_RADIUS,
+    skin.pixelated ? 0 : SEG_RADIUS,
   );
 }
 
@@ -147,36 +152,72 @@ export function drawSnake(
   ctx: CanvasRenderingContext2D,
   snake: readonly Cell[],
   crashed: boolean,
+  skin: Skin,
 ): void {
   ctx.save();
 
   // Cuerpo: un solo shadowColor para todos los segmentos.
-  ctx.fillStyle = PALETTE.body;
-  ctx.shadowColor = PALETTE.body;
-  ctx.shadowBlur = 6;
+  ctx.fillStyle = skin.body;
+  ctx.shadowColor = skin.body;
+  ctx.shadowBlur = skin.glowBody;
   const n = snake.length;
   for (let i = n - 1; i >= 1; i--) {
     const t = n > 2 ? (i - 1) / (n - 2) : 0; // 0 junto a la cabeza, 1 en la cola
-    ctx.globalAlpha = 1 - 0.65 * t;
-    segmentPath(ctx, snake[i]);
+    ctx.globalAlpha = 1 - skin.tailFade * t;
+    segmentPath(ctx, snake[i], skin);
     ctx.fill();
   }
 
   // Cabeza.
   const head = snake[0];
-  const color = crashed ? PALETTE.crash : PALETTE.head;
+  const color = crashed ? skin.crash : skin.head;
   ctx.globalAlpha = 1;
   ctx.fillStyle = color;
   ctx.shadowColor = color;
-  ctx.shadowBlur = 18;
-  segmentPath(ctx, head);
+  ctx.shadowBlur = skin.glowHead;
+  segmentPath(ctx, head, skin);
   ctx.fill();
 
   ctx.restore();
 }
 
-export function drawFruit(ctx: CanvasRenderingContext2D, fruit: Fruit): void {
-  const color = PALETTE.fruits[fruit.kind];
+const PIXEL_SPRITES: Record<FruitKind, readonly string[]> = {
+  apple: [".....g.", "..rrrg.", ".rrrrr.", ".rrrrr.", ".rrrrr.", "..rrr.."],
+  lemon: ["..lll..", ".lllll.", "lllllll", ".lllll.", "..lll.."],
+  berry: [".b...b.", "bbb.bbb", ".b...b.", "...b...", "..bbb..", "...b..."],
+  cherry: ["...cc..", "..c..c.", ".c....c", "ccc..ccc", "ccc..ccc", ".c....c"],
+};
+
+/** Sprite de bloques planos (7 columnas de 3 px a escala 1) para la skin pixelada. */
+function drawPixelFruit(
+  ctx: CanvasRenderingContext2D,
+  kind: FruitKind,
+  cx: number,
+  cy: number,
+  u: number,
+  color: string,
+  leaf: string,
+): void {
+  const rows = PIXEL_SPRITES[kind];
+  const px = 3 * u;
+  const x0 = cx - 3.5 * px;
+  const y0 = cy - (rows.length * px) / 2;
+  rows.forEach((row, j) => {
+    for (let i = 0; i < row.length; i++) {
+      const ch = row[i];
+      if (ch === ".") continue;
+      ctx.fillStyle = ch === "g" ? leaf : color;
+      ctx.fillRect(x0 + i * px, y0 + j * px, px, px);
+    }
+  });
+}
+
+export function drawFruit(
+  ctx: CanvasRenderingContext2D,
+  fruit: Fruit,
+  skin: Skin,
+): void {
+  const color = skin.fruits[fruit.kind];
   const cx = fruit.x * CELL + CELL / 2;
   const cy = fruit.y * CELL + CELL / 2;
   const u = CELL / 25; // escala relativa a una celda de 25 px
@@ -185,8 +226,14 @@ export function drawFruit(ctx: CanvasRenderingContext2D, fruit: Fruit): void {
   ctx.fillStyle = color;
   ctx.strokeStyle = color;
   ctx.shadowColor = color;
-  ctx.shadowBlur = 16;
+  ctx.shadowBlur = skin.glowFruit;
   ctx.lineCap = "round";
+
+  if (skin.pixelated) {
+    drawPixelFruit(ctx, fruit.kind, cx, cy, u, color, skin.head);
+    ctx.restore();
+    return;
+  }
 
   switch (fruit.kind) {
     case "apple": {
@@ -194,8 +241,8 @@ export function drawFruit(ctx: CanvasRenderingContext2D, fruit: Fruit): void {
       ctx.arc(cx, cy + 1.5 * u, 8 * u, 0, Math.PI * 2);
       ctx.fill();
       // Hoja.
-      ctx.fillStyle = PALETTE.head;
-      ctx.shadowColor = PALETTE.head;
+      ctx.fillStyle = skin.head;
+      ctx.shadowColor = skin.head;
       ctx.beginPath();
       ctx.ellipse(
         cx + 3 * u,
@@ -231,7 +278,7 @@ export function drawFruit(ctx: CanvasRenderingContext2D, fruit: Fruit): void {
     }
     case "cherry": {
       // Tallos.
-      ctx.lineWidth = 1.5 * u;
+      ctx.lineWidth = skin.stemLine * u;
       ctx.beginPath();
       ctx.moveTo(cx - 5 * u, cy + 3 * u);
       ctx.quadraticCurveTo(cx - 3 * u, cy - 6 * u, cx + 2 * u, cy - 10 * u);
@@ -255,14 +302,15 @@ export function drawFruit(ctx: CanvasRenderingContext2D, fruit: Fruit): void {
 export function drawObstacles(
   ctx: CanvasRenderingContext2D,
   obstacles: readonly Cell[],
+  skin: Skin,
 ): void {
   if (obstacles.length === 0) return;
   ctx.save();
-  ctx.fillStyle = PALETTE.obstacle;
-  ctx.strokeStyle = PALETTE.obstacleEdge;
-  ctx.lineWidth = 1.5;
-  ctx.shadowColor = PALETTE.obstacleEdge;
-  ctx.shadowBlur = 6;
+  ctx.fillStyle = skin.obstacle;
+  ctx.strokeStyle = skin.obstacleEdge;
+  ctx.lineWidth = skin.obstacleLine;
+  ctx.shadowColor = skin.obstacleEdge;
+  ctx.shadowBlur = skin.glowObstacle;
   for (const c of obstacles) {
     ctx.beginPath();
     ctx.roundRect(
@@ -270,7 +318,7 @@ export function drawObstacles(
       c.y * CELL + SEG_MARGIN,
       CELL - SEG_MARGIN * 2,
       CELL - SEG_MARGIN * 2,
-      2,
+      skin.pixelated ? 0 : 2,
     );
     ctx.fill();
     ctx.stroke();
@@ -282,17 +330,19 @@ export function drawObstacles(
 export function drawFlashes(
   ctx: CanvasRenderingContext2D,
   flashes: readonly Flash[],
+  skin: Skin,
 ): void {
   if (flashes.length === 0) return;
   ctx.save();
-  ctx.lineWidth = 3;
-  ctx.shadowBlur = 18;
+  ctx.lineWidth = skin.flashLine;
+  ctx.shadowBlur = skin.glowFlash;
   for (const f of flashes) {
     const t = Math.min(1, f.elapsed / FLASH_DURATION);
     const r = (FLASH_R_FROM + (FLASH_R_TO - FLASH_R_FROM) * t) * CELL;
     ctx.globalAlpha = 1 - t;
-    ctx.strokeStyle = f.color;
-    ctx.shadowColor = f.color;
+    const color = skin.fruits[f.kind];
+    ctx.strokeStyle = color;
+    ctx.shadowColor = color;
     ctx.beginPath();
     ctx.arc(f.x, f.y, r, 0, Math.PI * 2);
     ctx.stroke();

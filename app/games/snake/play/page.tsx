@@ -37,10 +37,11 @@ export default function SnakePlay() {
       ]}
       onRestart={handleRestart}
     >
-      {({ paused, over, onGameOver }) => (
+      {({ paused, over, onGameOver, skin }) => (
         <SnakeGame
           paused={paused}
           over={over}
+          skin={skin}
           onStats={handleStats}
           onGameOver={(finalScore) => {
             setStats((s) => ({ ...s, score: finalScore }));

@@ -34,10 +34,11 @@ export default function BlockfallPlay() {
       ]}
       onRestart={handleRestart}
     >
-      {({ paused, over, onGameOver }) => (
+      {({ paused, over, onGameOver, skin }) => (
         <BlockfallGame
           paused={paused}
           over={over}
+          skin={skin}
           onStats={handleStats}
           onGameOver={(finalScore) => {
             setStats((s) => ({ ...s, score: finalScore }));

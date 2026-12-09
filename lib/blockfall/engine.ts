@@ -16,11 +16,12 @@ import {
   NEXT_CELLS,
   NEXT_X,
   NEXT_Y,
-  PALETTE,
   ROWS,
+  SKINS,
   SOFT_DROP_POINTS,
   W,
 } from "./constants";
+import { DEFAULT_SKIN, type SkinId } from "@/lib/skins";
 import {
   type Board,
   type Piece,
@@ -51,6 +52,7 @@ export type BlockfallEngine = {
   pause(): void; // detiene caída e input; el último frame queda dibujado
   resume(): void; // reanuda sin salto de dt (reinicia lastTime)
   restart(): void; // tablero vacío, score 0, lines 0, level 1
+  setSkin(id: SkinId): void; // cambia la apariencia en caliente, sin reiniciar
   end(): void; // fuerza game over y llama a onGameOver (idempotente)
   destroy(): void; // cancela rAF y quita listeners
 };
@@ -75,6 +77,7 @@ function dropIntervalFor(level: number): number {
 export function createBlockfallEngine(
   canvas: HTMLCanvasElement,
   callbacks: BlockfallCallbacks,
+  initialSkin: SkinId = DEFAULT_SKIN,
 ): BlockfallEngine {
   const ctx = canvas.getContext("2d")!;
 
@@ -92,6 +95,7 @@ export function createBlockfallEngine(
   let status: BlockfallStatus = "playing";
   let gameOverFired = false;
   let lastEmitted: BlockfallStats | null = null;
+  let skin = SKINS[initialSkin];
 
   function emitStats() {
     if (
@@ -210,17 +214,17 @@ export function createBlockfallEngine(
   // ── Draw ──────────────────────────────────────────────────────────────────
   function drawFrame(x: number, y: number, w: number, h: number) {
     ctx.save();
-    ctx.strokeStyle = PALETTE.frame;
-    ctx.lineWidth = 2;
-    ctx.shadowColor = PALETTE.frame;
-    ctx.shadowBlur = 12;
+    ctx.strokeStyle = skin.frame;
+    ctx.lineWidth = skin.lineWidth;
+    ctx.shadowColor = skin.frame;
+    ctx.shadowBlur = skin.glow;
     ctx.strokeRect(x - 1, y - 1, w + 2, h + 2);
     ctx.restore();
   }
 
   function drawGrid() {
-    ctx.strokeStyle = PALETTE.grid;
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = skin.grid;
+    ctx.lineWidth = skin.gridLineWidth;
     ctx.beginPath();
     for (let c = 1; c < COLS; c++) {
       const x = BOARD_X + c * BLOCK + 0.5;
@@ -236,17 +240,18 @@ export function createBlockfallEngine(
   }
 
   function drawPiece(piece: Piece, y: number, alpha: number, glow: boolean) {
-    const color = PALETTE.pieces[piece.type];
+    const color = skin.pieces[piece.type];
     for (let r = 0; r < piece.shape.length; r++)
       for (let c = 0; c < piece.shape[r].length; c++) {
         const type = piece.shape[r][c];
         if (!type || y + r < 0) continue;
-        if (glow) {
+        if (glow && skin.pieceGlow > 0) {
           ctx.shadowColor = color;
-          ctx.shadowBlur = 14;
+          ctx.shadowBlur = skin.pieceGlow;
         }
         drawBlock(
           ctx,
+          skin,
           BOARD_X + (piece.x + c) * BLOCK,
           BOARD_Y + (y + r) * BLOCK,
           type,
@@ -260,8 +265,8 @@ export function createBlockfallEngine(
   function drawNext() {
     drawFrame(NEXT_X, NEXT_Y, NEXT_SIZE, NEXT_SIZE);
 
-    ctx.fillStyle = PALETTE.label;
-    ctx.font = "bold 14px monospace";
+    ctx.fillStyle = skin.label;
+    ctx.font = skin.font;
     ctx.textAlign = "center";
     ctx.textBaseline = "bottom";
     ctx.fillText("SIGUIENTE", NEXT_X + NEXT_SIZE / 2, NEXT_Y - 12);
@@ -273,6 +278,7 @@ export function createBlockfallEngine(
       for (let c = 0; c < shape[r].length; c++)
         drawBlock(
           ctx,
+          skin,
           NEXT_X + (offX + c) * BLOCK,
           NEXT_Y + (offY + r) * BLOCK,
           shape[r][c],
@@ -283,7 +289,7 @@ export function createBlockfallEngine(
   function draw() {
     ctx.shadowBlur = 0;
     ctx.globalAlpha = 1;
-    ctx.fillStyle = PALETTE.bg;
+    ctx.fillStyle = skin.bg;
     ctx.fillRect(0, 0, W, H);
 
     drawGrid();
@@ -294,6 +300,7 @@ export function createBlockfallEngine(
       for (let c = 0; c < COLS; c++)
         drawBlock(
           ctx,
+          skin,
           BOARD_X + c * BLOCK,
           BOARD_Y + r * BLOCK,
           board[r][c],
@@ -353,6 +360,10 @@ export function createBlockfallEngine(
     },
     restart() {
       reset();
+    },
+    setSkin(id) {
+      skin = SKINS[id];
+      draw();
     },
     end() {
       gameOver();

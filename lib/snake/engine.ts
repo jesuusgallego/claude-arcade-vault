@@ -1,3 +1,4 @@
+import { DEFAULT_SKIN, type SkinId } from "@/lib/skins";
 import {
   CELL,
   COLS,
@@ -8,8 +9,9 @@ import {
   MAX_QUEUED_TURNS,
   OBSTACLES_PER_LEVEL,
   FLASH_DURATION,
-  PALETTE,
   ROWS,
+  SKINS,
+  type Skin,
   START_HEAD,
   START_LENGTH,
   WIN_BONUS,
@@ -50,6 +52,7 @@ export type SnakeEngine = {
   pause(): void; // detiene update e input; el último frame queda dibujado
   resume(): void; // reanuda sin salto de dt (reinicia lastTime)
   restart(): void; // nivel 1, score 0, longitud 3, sin obstáculos, fase ready
+  setSkin(id: SkinId): void; // cambia la apariencia sin reiniciar
   end(): void; // fuerza game over y llama a onGameOver (idempotente)
   destroy(): void; // cancela rAF y quita listeners
 };
@@ -78,6 +81,7 @@ function sameCell(a: Cell, b: Cell): boolean {
 export function createSnakeEngine(
   canvas: HTMLCanvasElement,
   callbacks: SnakeCallbacks,
+  initialSkin: SkinId = DEFAULT_SKIN,
 ): SnakeEngine {
   const ctx = canvas.getContext("2d")!;
 
@@ -99,6 +103,7 @@ export function createSnakeEngine(
   let rafId = 0;
   let gameOverFired = false;
   let lastEmitted: SnakeStats | null = null;
+  let skin: Skin = SKINS[initialSkin];
 
   function emitStats() {
     const length = snake.length;
@@ -138,7 +143,7 @@ export function createSnakeEngine(
     flashes.push({
       x: eaten.x * CELL + CELL / 2,
       y: eaten.y * CELL + CELL / 2,
-      color: PALETTE.fruits[eaten.kind],
+      kind: eaten.kind,
       elapsed: 0,
     });
     score += FRUIT_POINTS * level;
@@ -246,11 +251,11 @@ export function createSnakeEngine(
 
   // ── Draw ──────────────────────────────────────────────────────────────────
   function draw() {
-    drawGrid(ctx);
-    drawObstacles(ctx, obstacles);
-    if (fruit) drawFruit(ctx, fruit);
-    drawFlashes(ctx, flashes);
-    drawSnake(ctx, snake, crashed);
+    drawGrid(ctx, skin);
+    drawObstacles(ctx, obstacles, skin);
+    if (fruit) drawFruit(ctx, fruit, skin);
+    drawFlashes(ctx, flashes, skin);
+    drawSnake(ctx, snake, crashed, skin);
   }
 
   // ── Bucle ─────────────────────────────────────────────────────────────────
@@ -308,6 +313,10 @@ export function createSnakeEngine(
     },
     restart() {
       reset();
+    },
+    setSkin(id) {
+      skin = SKINS[id];
+      draw(); // repinta también en pausa o tras el game over
     },
     end() {
       gameOver();

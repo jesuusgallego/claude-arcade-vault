@@ -4,6 +4,14 @@ import Link from "next/link";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useUser } from "@/app/context/UserContext";
 import { saveScoreAction } from "@/app/games/actions";
+import {
+  DEFAULT_SKIN,
+  SKIN_IDS,
+  SKIN_LABELS,
+  SKIN_STORAGE_KEY,
+  isSkinId,
+  type SkinId,
+} from "@/lib/skins";
 
 export type HudStat = { label: string; value: string; className?: string };
 
@@ -13,6 +21,8 @@ export type GameApi = {
   /** Modal abierto: el juego deja de responder. */
   over: boolean;
   onGameOver(finalScore: number): void;
+  /** Skin elegida por el jugador; los juegos sin skins la ignoran. */
+  skin: SkinId;
 };
 
 type SaveState = "idle" | "saving" | "saved" | "error";
@@ -53,6 +63,19 @@ export default function GameShell({
   const [name, setName] = useState(user ?? "INVITADO");
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [gameKey, setGameKey] = useState(0);
+  const [skin, setSkinState] = useState<SkinId>(DEFAULT_SKIN);
+
+  // La preferencia se lee solo en el cliente tras montar (evita errores de hidratación).
+  useEffect(() => {
+    const stored = localStorage.getItem(SKIN_STORAGE_KEY);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (isSkinId(stored)) setSkinState(stored);
+  }, []);
+
+  function chooseSkin(id: SkinId) {
+    setSkinState(id);
+    localStorage.setItem(SKIN_STORAGE_KEY, id);
+  }
   // Bloqueo síncrono: un doble clic llega antes de que se pinte `disabled`.
   const savingRef = useRef(false);
 
@@ -143,6 +166,27 @@ export default function GameShell({
           ))}
         </div>
         <div className="hud-actions">
+          <div
+            role="group"
+            aria-label="Apariencia del juego"
+            style={{ display: "flex", gap: 4, alignItems: "center" }}
+          >
+            {SKIN_IDS.map((id) => (
+              <button
+                key={id}
+                type="button"
+                className={skin === id ? "btn" : "btn ghost"}
+                aria-pressed={skin === id}
+                style={{ padding: "6px 10px", fontSize: 11 }}
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  chooseSkin(id);
+                }}
+              >
+                {SKIN_LABELS[id].toUpperCase()}
+              </button>
+            ))}
+          </div>
           <button
             className="btn yellow"
             onClick={(e) => {
@@ -170,7 +214,7 @@ export default function GameShell({
       <div className="crt">
         <div className="crt-screen">
           <Fragment key={gameKey}>
-            {children({ paused, over, onGameOver: openModal })}
+            {children({ paused, over, onGameOver: openModal, skin })}
           </Fragment>
           {paused && (
             <div

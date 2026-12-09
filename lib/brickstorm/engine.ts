@@ -10,11 +10,12 @@ import {
   PADDLE_SPEED,
   PADDLE_W,
   PADDLE_Y,
-  PALETTE,
   SERVE_ANGLE,
+  SKINS,
   START_LIVES,
   W,
 } from "./constants";
+import { DEFAULT_SKIN, type SkinId } from "@/lib/skins";
 import {
   type Ball,
   type Brick,
@@ -49,6 +50,7 @@ export type BrickstormEngine = {
   resume(): void; // reanuda sin salto de dt (reinicia lastTime)
   restart(): void; // nivel 1, score 0, 3 vidas, fase serving
   end(): void; // fuerza game over y llama a onGameOver (idempotente)
+  setSkin(id: SkinId): void; // cambia la apariencia en caliente, sin reiniciar
   destroy(): void; // cancela rAF y quita listeners
 };
 
@@ -65,8 +67,10 @@ function isTypingTarget(target: EventTarget | null): boolean {
 export function createBrickstormEngine(
   canvas: HTMLCanvasElement,
   callbacks: BrickstormCallbacks,
+  initialSkin: SkinId = DEFAULT_SKIN,
 ): BrickstormEngine {
   const ctx = canvas.getContext("2d")!;
+  let skin = SKINS[initialSkin];
 
   // ── Estado ────────────────────────────────────────────────────────────────
   const paddle: Paddle = {
@@ -261,18 +265,19 @@ export function createBrickstormEngine(
     ctx.save();
     ctx.shadowBlur = 0;
     ctx.globalAlpha = 1;
-    ctx.fillStyle = PALETTE.bg;
+    ctx.fillStyle = skin.bg;
     ctx.fillRect(0, 0, W, H);
 
-    ctx.strokeStyle = PALETTE.frame;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(1, 1, W - 2, H - 2);
+    ctx.strokeStyle = skin.frame;
+    ctx.lineWidth = skin.frameWidth;
+    const half = skin.frameWidth / 2;
+    ctx.strokeRect(half, half, W - skin.frameWidth, H - skin.frameWidth);
     ctx.restore();
 
-    drawBricks(ctx, bricks);
-    drawFlashes(ctx, flashes);
-    drawPaddle(ctx, paddle);
-    drawBall(ctx, ball);
+    drawBricks(ctx, bricks, skin);
+    drawFlashes(ctx, flashes, skin);
+    drawPaddle(ctx, paddle, skin);
+    drawBall(ctx, ball, skin);
   }
 
   // ── Bucle ─────────────────────────────────────────────────────────────────
@@ -326,6 +331,10 @@ export function createBrickstormEngine(
     },
     end() {
       gameOver();
+    },
+    setSkin(id) {
+      skin = SKINS[id];
+      draw(); // repinta aunque esté en pausa; no toca el estado de la partida
     },
     destroy() {
       cancelAnimationFrame(rafId);
