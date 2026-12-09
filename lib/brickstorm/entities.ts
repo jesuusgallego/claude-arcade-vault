@@ -8,8 +8,8 @@ import {
   FLASH_GROW,
   MAX_BOUNCE_ANGLE,
   PADDLE_CATCH_TOLERANCE,
-  PALETTE,
   SPEED_STEP,
+  type Skin,
 } from "./constants";
 import { LEVELS, type BlockColor } from "./levels";
 
@@ -89,26 +89,42 @@ export function paddleBounce(ball: Ball, paddle: Paddle): boolean {
 
 // ─── Dibujo ─────────────────────────────────────────────────────────────
 
-export function drawPaddle(ctx: CanvasRenderingContext2D, p: Paddle): void {
+export function drawPaddle(
+  ctx: CanvasRenderingContext2D,
+  p: Paddle,
+  skin: Skin,
+): void {
   ctx.save();
-  ctx.shadowColor = PALETTE.paddle;
-  ctx.shadowBlur = 18;
-  ctx.fillStyle = PALETTE.paddle;
-  ctx.beginPath();
-  ctx.roundRect(p.x, p.y, p.w, p.h, p.h / 2);
-  ctx.fill();
+  ctx.shadowColor = skin.paddle;
+  ctx.shadowBlur = skin.paddleGlow;
+  ctx.fillStyle = skin.paddle;
+  if (skin.pixelated) {
+    ctx.fillRect(Math.round(p.x), p.y, p.w, p.h);
+  } else {
+    ctx.beginPath();
+    ctx.roundRect(p.x, p.y, p.w, p.h, p.h / 2);
+    ctx.fill();
+  }
   ctx.restore();
 }
 
-export function drawBall(ctx: CanvasRenderingContext2D, b: Ball): void {
+export function drawBall(
+  ctx: CanvasRenderingContext2D,
+  b: Ball,
+  skin: Skin,
+): void {
   const r = b.size / 2;
   ctx.save();
-  ctx.shadowColor = PALETTE.ball;
-  ctx.shadowBlur = 20;
-  ctx.fillStyle = PALETTE.ball;
-  ctx.beginPath();
-  ctx.arc(b.x + r, b.y + r, r, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.shadowColor = skin.ball;
+  ctx.shadowBlur = skin.ballGlow;
+  ctx.fillStyle = skin.ball;
+  if (skin.pixelated) {
+    ctx.fillRect(Math.round(b.x), Math.round(b.y), b.size, b.size);
+  } else {
+    ctx.beginPath();
+    ctx.arc(b.x + r, b.y + r, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.restore();
 }
 
@@ -116,6 +132,7 @@ export function drawBall(ctx: CanvasRenderingContext2D, b: Ball): void {
 export function drawBricks(
   ctx: CanvasRenderingContext2D,
   bricks: Brick[],
+  skin: Skin,
 ): void {
   const groups = new Map<BlockColor, Brick[]>();
   for (const b of bricks) {
@@ -126,13 +143,14 @@ export function drawBricks(
   }
 
   ctx.save();
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = skin.lineWidth;
+  if (skin.pixelated) ctx.lineJoin = "miter";
   for (const [color, list] of groups) {
-    const hex = PALETTE.bricks[color];
+    const hex = skin.bricks[color];
     ctx.shadowColor = hex;
-    ctx.shadowBlur = 6;
+    ctx.shadowBlur = skin.brickGlow;
     ctx.fillStyle = hex;
-    ctx.globalAlpha = 0.28;
+    ctx.globalAlpha = skin.brickFillAlpha;
     for (const b of list) ctx.fillRect(b.x + 2, b.y + 2, b.w - 4, b.h - 4);
     ctx.globalAlpha = 1;
     ctx.strokeStyle = hex;
@@ -146,15 +164,16 @@ export function drawBricks(
 export function drawFlashes(
   ctx: CanvasRenderingContext2D,
   flashes: Flash[],
+  skin: Skin,
 ): void {
   ctx.save();
-  ctx.shadowBlur = 24;
+  ctx.shadowBlur = skin.flashGlow;
   for (const f of flashes) {
     const t = Math.min(1, f.elapsed / FLASH_DURATION);
     const scale = 1 + FLASH_GROW * t;
     const w = f.w * scale;
     const h = f.h * scale;
-    const hex = PALETTE.bricks[f.color];
+    const hex = skin.bricks[f.color];
     ctx.globalAlpha = 1 - t;
     ctx.shadowColor = hex;
     ctx.fillStyle = hex;

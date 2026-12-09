@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { DEFAULT_SKIN, type SkinId } from "@/lib/skins";
 import { H, W } from "@/lib/snake/constants";
 import {
   type SnakeEngine,
@@ -11,6 +12,7 @@ import {
 interface SnakeGameProps {
   paused: boolean;
   over: boolean;
+  skin?: SkinId;
   onStats: (stats: SnakeStats) => void;
   onGameOver: (finalScore: number) => void;
 }
@@ -18,6 +20,7 @@ interface SnakeGameProps {
 export default function SnakeGame({
   paused,
   over,
+  skin = DEFAULT_SKIN,
   onStats,
   onGameOver,
 }: SnakeGameProps) {
@@ -26,6 +29,7 @@ export default function SnakeGame({
 
   // Refs para que el motor siempre llame a los callbacks más recientes
   // sin tener que recrearse.
+  const skinRef = useRef(skin);
   const cbStats = useRef(onStats);
   const cbOver = useRef(onGameOver);
   useEffect(() => {
@@ -36,10 +40,14 @@ export default function SnakeGame({
   }, [onGameOver]);
 
   useEffect(() => {
-    const engine = createSnakeEngine(canvasRef.current!, {
-      onStats: (stats) => cbStats.current(stats),
-      onGameOver: (finalScore) => cbOver.current(finalScore),
-    });
+    const engine = createSnakeEngine(
+      canvasRef.current!,
+      {
+        onStats: (stats) => cbStats.current(stats),
+        onGameOver: (finalScore) => cbOver.current(finalScore),
+      },
+      skinRef.current,
+    );
     engineRef.current = engine;
     return () => {
       engine.destroy();
@@ -53,6 +61,11 @@ export default function SnakeGame({
     if (paused) engine.pause();
     else engine.resume();
   }, [paused]);
+
+  useEffect(() => {
+    skinRef.current = skin;
+    engineRef.current?.setSkin(skin);
+  }, [skin]);
 
   useEffect(() => {
     if (over) engineRef.current?.end();

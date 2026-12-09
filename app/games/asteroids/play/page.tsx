@@ -44,9 +44,10 @@ export default function AsteroidsPlay() {
       ]}
       onRestart={handleRestart}
     >
-      {({ paused, over, onGameOver }) => (
+      {({ paused, over, onGameOver, skin }) => (
         <AsteroidsGame
           paused={paused || over}
+          skin={skin}
           onScoreChange={handleScoreChange}
           onLivesChange={handleLivesChange}
           onLevelChange={handleLevelChange}

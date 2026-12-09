@@ -1,4 +1,10 @@
-import { COLS, PALETTE, PIECES, PIECE_TYPES, ROWS } from "./constants";
+import {
+  COLS,
+  PIECES,
+  PIECE_TYPES,
+  ROWS,
+  type Skin,
+} from "./constants";
 
 /** ROWS × COLS; 0 = vacía, 1–8 = tipo de pieza. */
 export type Board = number[][];
@@ -82,10 +88,12 @@ export function ghostY(board: Board, piece: Piece): number {
 
 /**
  * Dibuja un bloque en (px, py) en píxeles del canvas lógico, con el brillo
- * superior de 4 px del original. El glow (`shadowBlur`) lo decide quien llama.
+ * superior (y el borde oscuro en skins pixeladas) que define la skin.
+ * El glow (`shadowBlur`) lo decide quien llama.
  */
 export function drawBlock(
   ctx: CanvasRenderingContext2D,
+  skin: Skin,
   px: number,
   py: number,
   type: number,
@@ -94,10 +102,22 @@ export function drawBlock(
 ): void {
   if (!type) return;
   ctx.globalAlpha = alpha;
-  ctx.fillStyle = PALETTE.pieces[type];
+  ctx.fillStyle = skin.pieces[type];
   ctx.fillRect(px + 1, py + 1, size - 2, size - 2);
   ctx.shadowBlur = 0;
-  ctx.fillStyle = PALETTE.highlight;
-  ctx.fillRect(px + 1, py + 1, size - 2, 4);
+  if (skin.edgeWidth > 0) {
+    ctx.strokeStyle = skin.edge;
+    ctx.lineWidth = skin.edgeWidth;
+    ctx.strokeRect(
+      px + 1 + skin.edgeWidth / 2,
+      py + 1 + skin.edgeWidth / 2,
+      size - 2 - skin.edgeWidth,
+      size - 2 - skin.edgeWidth,
+    );
+  }
+  if (skin.highlightHeight > 0) {
+    ctx.fillStyle = skin.highlight;
+    ctx.fillRect(px + 1, py + 1, size - 2, skin.highlightHeight);
+  }
   ctx.globalAlpha = 1;
 }

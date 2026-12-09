@@ -1,3 +1,5 @@
+import type { SkinId } from "@/lib/skins";
+
 // SPEC 09 — constantes del motor de SNAKE.
 
 export const COLS = 32;
@@ -28,19 +30,113 @@ export const FLASH_DURATION = 0.2; // s
 export const FLASH_R_FROM = 0.5; // × CELL
 export const FLASH_R_TO = 1.5; // × CELL
 
-export const PALETTE = {
-  bg: "#000",
-  grid: "rgba(0, 245, 255, 0.06)", // líneas de la rejilla
-  frame: "rgba(0, 245, 255, 0.25)", // borde del área de juego
-  head: "#00ff88", // --green
-  body: "#00ff88", // --green, opacidad 1 → 0,35 hacia la cola
-  crash: "#ff006e", // --magenta, cabeza tras chocar
-  obstacle: "#c8d0e0", // gris metálico
-  obstacleEdge: "rgba(0, 245, 255, 0.5)", // borde cyan suave
-  fruits: {
-    apple: "#ff006e", // --magenta
-    lemon: "#f5ff00", // --yellow
-    berry: "#00f5ff", // --cyan
-    cherry: "#ff4fd8", // rosa neón
+export type Skin = {
+  bg: string;
+  grid: string; // líneas de la rejilla
+  frame: string; // borde del área de juego
+  head: string;
+  body: string; // opacidad 1 → (1 − tailFade) hacia la cola
+  crash: string; // cabeza tras chocar
+  obstacle: string;
+  obstacleEdge: string;
+  fruits: { apple: string; lemon: string; berry: string; cherry: string };
+  glowBody: number; // shadowBlur
+  glowHead: number;
+  glowFruit: number;
+  glowObstacle: number;
+  glowFlash: number;
+  gridLine: number; // lineWidth
+  frameLine: number;
+  obstacleLine: number;
+  flashLine: number;
+  stemLine: number;
+  tailFade: number; // 0 = cuerpo plano
+  pixelated: boolean; // formas cuadradas, sin curvas
+};
+
+export const SKINS: Record<SkinId, Skin> = {
+  classic: {
+    bg: "#000",
+    grid: "rgba(0, 245, 255, 0.06)",
+    frame: "rgba(0, 245, 255, 0.25)",
+    head: "#00ff88",
+    body: "#00ff88",
+    crash: "#ff006e",
+    obstacle: "#c8d0e0",
+    obstacleEdge: "rgba(0, 245, 255, 0.5)",
+    fruits: {
+      apple: "#ff006e",
+      lemon: "#f5ff00",
+      berry: "#00f5ff",
+      cherry: "#ff4fd8",
+    },
+    glowBody: 6,
+    glowHead: 18,
+    glowFruit: 16,
+    glowObstacle: 6,
+    glowFlash: 18,
+    gridLine: 1,
+    frameLine: 2,
+    obstacleLine: 1.5,
+    flashLine: 3,
+    stemLine: 1.5,
+    tailFade: 0.65,
+    pixelated: false,
   },
-} as const;
+  neon: {
+    bg: "#05020f",
+    grid: "rgba(0, 245, 255, 0.12)",
+    frame: "rgba(0, 245, 255, 0.8)",
+    head: "#b8ffe0",
+    body: "#00ff88",
+    crash: "#ff006e",
+    obstacle: "#2a2f5a",
+    obstacleEdge: "#00f5ff",
+    fruits: {
+      apple: "#ff006e",
+      lemon: "#f5ff00",
+      berry: "#00f5ff",
+      cherry: "#ff4fd8",
+    },
+    glowBody: 14,
+    glowHead: 34,
+    glowFruit: 30,
+    glowObstacle: 16,
+    glowFlash: 32,
+    gridLine: 1,
+    frameLine: 2,
+    obstacleLine: 2,
+    flashLine: 3,
+    stemLine: 2,
+    tailFade: 0.5,
+    pixelated: false,
+  },
+  retro: {
+    bg: "#050a05",
+    grid: "rgba(51, 176, 51, 0.18)",
+    frame: "#33b033",
+    head: "#9dff7a",
+    body: "#33b033",
+    crash: "#ff5555",
+    obstacle: "#8a8a6a",
+    obstacleEdge: "#d0d0a0",
+    fruits: {
+      apple: "#ff5555",
+      lemon: "#ffff55",
+      berry: "#55ffff",
+      cherry: "#ff55ff",
+    },
+    glowBody: 0,
+    glowHead: 0,
+    glowFruit: 0,
+    glowObstacle: 0,
+    glowFlash: 0,
+    gridLine: 1,
+    frameLine: 4,
+    obstacleLine: 2,
+    flashLine: 4,
+    stemLine: 3,
+    tailFade: 0,
+    pixelated: true,
+  },
+};

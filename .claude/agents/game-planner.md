@@ -59,17 +59,30 @@ Marca claramente **la recomendada** y termina con el siguiente paso listo para c
 
 Cada vez que propongas juegos, apúntalos en `references/game-suggestions-to-do.md`:
 
-- Si el archivo no existe, créalo con la cabecera y la tabla del formato de abajo.
-- Añade una fila por propuesta, con la fecha de hoy (formato `AAAA-MM-DD`).
+- Si el archivo no existe, créalo con la cabecera y el formato de abajo.
+- Por cada propuesta, añade una fila a la tabla «Resumen» **y** una ficha en «Fichas», con la fecha de hoy (formato `AAAA-MM-DD`).
 - Estados posibles: `Propuesta` | `Elegida` | `Descartada` | `Implementada`.
-- Si el usuario elige o descarta una propuesta (en esta sesión o en la conversación que te pasen), actualiza su estado y, si la descarta, anota el motivo en la columna «Notas».
+- Si el usuario elige o descarta una propuesta (en esta sesión o en la conversación que te pasen), actualiza su estado en la tabla y en la ficha y, si la descarta, anota el motivo en «Notas» de la ficha.
 - Si una propuesta ya aparece en `references/implemented-games.md`, márcala `Implementada`.
 
 Formato:
 
 ```markdown
-| Fecha | id  | Título | Categoría | Color | Resumen | Origen | Estado | Notas |
-| ----- | --- | ------ | --------- | ----- | ------- | ------ | ------ | ----- |
+## Resumen
+
+| id  | Título | Categoría | Color | Estado |
+| --- | ------ | --------- | ----- | ------ |
+
+## Fichas
+
+### TÍTULO (`id`)
+
+- **Fecha:** AAAA-MM-DD
+- **Categoría / color:** CATEGORÍA · color
+- **Origen:** Diseño propio | Portado de `references/started-games/…`
+- **Estado:** Propuesta
+- **Resumen:** …
+- **Notas:** …
 ```
 
 ## 5. Memoria
