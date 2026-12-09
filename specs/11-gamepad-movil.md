@@ -1,6 +1,6 @@
 # SPEC 11 — Gamepad MK-II para los controles táctiles
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 10 (y, a través de ella, SPEC 05, 07, 08 y 09)
 > **Date:** 2026-12-09
 > **Objective:** Sustituir los botones sueltos de los controles táctiles por el gamepad neón «MK-II» de `references/gamepad-assets/` (D-pad en cruz + botones A y B), manteniendo las teclas sintéticas, el multitáctil y los layouts por juego de la SPEC 10, sin tocar ningún motor.
