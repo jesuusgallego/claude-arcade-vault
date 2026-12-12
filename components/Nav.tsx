@@ -11,7 +11,7 @@ export default function Nav() {
   const [menuPath, setMenuPath] = useState<string | null>(null);
   const userRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
-  const { user, loading, signOut } = useUser();
+  const { user, loading, needsUsername, signOut } = useUser();
 
   const isLibrary = pathname.startsWith("/games");
   const isHall = pathname === "/hall-of-fame";
@@ -83,6 +83,14 @@ export default function Nav() {
           >
             ···
           </span>
+        ) : needsUsername ? (
+          <button
+            type="button"
+            className="btn ghost auth-btn"
+            onClick={handleSignOut}
+          >
+            Cerrar sesión
+          </button>
         ) : user ? (
           <div className="av-user" ref={userRef}>
             <button
@@ -152,9 +160,9 @@ export default function Nav() {
           className={pathname === "/auth" ? "active" : ""}
           onClick={close}
         >
-          {user ? "Cuenta" : "Iniciar Sesión"}
+          {user || needsUsername ? "Cuenta" : "Iniciar Sesión"}
         </Link>
-        {user && (
+        {(user || needsUsername) && (
           <button
             type="button"
             className="av-mobile-signout"

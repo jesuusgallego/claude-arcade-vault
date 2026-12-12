@@ -7,17 +7,22 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { suggestUsername } from "@/lib/auth/validation";
 import { createClient } from "@/lib/supabase/client";
 
 interface UserContextValue {
   user: string | null; // username del perfil
   loading: boolean; // true hasta conocer la sesión
+  needsUsername: boolean; // hay sesión y la consulta confirmó que no hay perfil
+  suggestedUsername: string;
   signOut: () => Promise<void>;
 }
 
 const UserContext = createContext<UserContextValue>({
   user: null,
   loading: true,
+  needsUsername: false,
+  suggestedUsername: "",
   signOut: async () => {},
 });
 
@@ -33,12 +38,17 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<{
     id: string;
     username: string | null;
+    missing: boolean; // `false` si la consulta falló: no se sabe
   } | null>(null);
+  const [suggestedUsername, setSuggestedUsername] = useState("");
 
   useEffect(() => {
     try {
       const { data } = createClient().auth.onAuthStateChange((_, session) => {
         setUserId(session?.user.id ?? null);
+        setSuggestedUsername(
+          session ? suggestUsername(session.user.user_metadata) : "",
+        );
       });
       return () => data.subscription.unsubscribe();
     } catch (err) {
@@ -61,7 +71,11 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       .then(({ data, error }) => {
         if (error) console.error("[UserProvider]", error.message);
         if (!cancelled) {
-          setProfile({ id: userId, username: data?.username ?? null });
+          setProfile({
+            id: userId,
+            username: data?.username ?? null,
+            missing: !error && !data,
+          });
         }
       });
 
@@ -73,9 +87,12 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   const ready = profile !== null && profile.id === userId;
   const user = ready ? profile.username : null;
   const loading = userId === undefined || (userId !== null && !ready);
+  const needsUsername = ready && profile.missing;
 
   return (
-    <UserContext.Provider value={{ user, loading, signOut }}>
+    <UserContext.Provider
+      value={{ user, loading, needsUsername, suggestedUsername, signOut }}
+    >
       {children}
     </UserContext.Provider>
   );
@@ -93,5 +110,7 @@ export function useUser() {
     () => false,
   );
 
-  return hydrated ? value : { ...value, user: null, loading: true };
+  return hydrated
+    ? value
+    : { ...value, user: null, loading: true, needsUsername: false };
 }

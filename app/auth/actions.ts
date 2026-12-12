@@ -129,6 +129,48 @@ export async function signUpAction(input: {
   return { ok: true };
 }
 
+/** Crea el perfil de una sesión que aún no tiene usuario (Google o GitHub). */
+export async function createProfileAction(input: {
+  username: string;
+}): Promise<AuthResult> {
+  const username =
+    typeof input.username === "string" ? normalizeUsername(input.username) : "";
+
+  if (!isValidUsername(username)) return fail("invalid");
+
+  try {
+    const supabase = await createClient();
+    // El `id` sale de la sesión, nunca del navegador; la RLS lo vuelve a exigir.
+    const { data: auth, error: authError } = await supabase.auth.getUser();
+    if (authError) return fromAuthError("createProfileAction", authError);
+
+    const { error } = await supabase
+      .from("profiles")
+      .insert({ id: auth.user.id, username });
+
+    if (error) {
+      // La cuenta ya tiene perfil (otra pestaña): no hay nada que hacer.
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("id", auth.user.id)
+        .maybeSingle();
+      if (profile) return { ok: true };
+
+      if (error.code === "23505") return fail("username_taken"); // unique
+      if (error.code === "23514") return fail("invalid"); // check
+
+      console.error("[createProfileAction]", error.code);
+      return fail("unavailable");
+    }
+  } catch (err) {
+    console.error("[createProfileAction]", err);
+    return fail("unavailable");
+  }
+
+  return { ok: true };
+}
+
 export async function signInAction(input: {
   identifier: string;
   password: string;

@@ -1,9 +1,11 @@
 "use client";
 
+import type { Provider } from "@supabase/supabase-js";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useLayoutEffect, useState } from "react";
+import { Suspense, useEffect, useLayoutEffect, useState } from "react";
 import {
+  createProfileAction,
   resendConfirmationAction,
   signInAction,
   signUpAction,
@@ -18,6 +20,7 @@ import {
   PASSWORD_MIN,
   USERNAME_MAX,
 } from "@/lib/auth/validation";
+import { createClient } from "@/lib/supabase/client";
 
 type Tab = "in" | "up";
 type AuthError = Extract<AuthResult, { ok: false }>["error"];
@@ -34,17 +37,25 @@ const MESSAGES: Record<AuthError, string> = {
 const LINK_ERROR =
   "El enlace de confirmación ha caducado o ya se usó. Si tu cuenta sigue sin confirmar, inicia sesión para pedir otro.";
 
+const OAUTH_ERROR =
+  "No se completó el acceso: se canceló o el proveedor devolvió un error. Vuelve a intentarlo.";
+
+const USERNAME_RULES = `El usuario debe tener de 1 a ${USERNAME_MAX} caracteres, sin @, y no puede ser INVITADO.`;
+
 /** Primer problema de los datos de registro, o `null` si son válidos. */
 function signUpProblem(username: string, email: string, password: string) {
-  if (!isValidUsername(normalizeUsername(username))) {
-    return `El usuario debe tener de 1 a ${USERNAME_MAX} caracteres, sin @, y no puede ser INVITADO.`;
-  }
+  if (!isValidUsername(normalizeUsername(username))) return USERNAME_RULES;
   if (!isValidEmail(email.trim())) return "Escribe un correo válido.";
   if (!isValidPassword(password)) {
     return `La contraseña debe tener al menos ${PASSWORD_MIN} caracteres.`;
   }
   return null;
 }
+
+const PROVIDERS: { id: Provider; label: string }[] = [
+  { id: "google", label: "GOOGLE" },
+  { id: "github", label: "GITHUB" },
+];
 
 function AuthShell({ children }: { children: React.ReactNode }) {
   return (
@@ -143,6 +154,169 @@ function Account({ user, onSignOut }: { user: string; onSignOut: () => void }) {
   );
 }
 
+/**
+ * Acceso con Google o GitHub. Entrar y crear cuenta son el mismo flujo: el
+ * navegador sale hacia el proveedor y vuelve por `/auth/callback`.
+ */
+function SocialButtons({
+  disabled,
+  leaving,
+  onLeaving,
+  onFail,
+}: {
+  disabled: boolean;
+  leaving: Provider | null; // proveedor al que se está saliendo
+  onLeaving: (provider: Provider | null) => void;
+  onFail: () => void;
+}) {
+  // Al volver con el botón «atrás», el navegador restaura la página tal como
+  // estaba al salir: se desbloquean los botones.
+  useEffect(() => {
+    function restore(e: PageTransitionEvent) {
+      if (e.persisted) {
+        onLeaving(null);
+      }
+    }
+    window.addEventListener("pageshow", restore);
+    return () => window.removeEventListener("pageshow", restore);
+  }, [onLeaving]);
+
+  async function connect(provider: Provider) {
+    onLeaving(provider);
+    try {
+      const { error } = await createClient().auth.signInWithOAuth({
+        provider,
+        options: { redirectTo: `${window.location.origin}/auth/callback` },
+      });
+      if (!error) return;
+      console.error("[signInWithOAuth]", error.message);
+    } catch (err) {
+      console.error("[signInWithOAuth]", err);
+    }
+    onLeaving(null);
+    onFail();
+  }
+
+  return (
+    <>
+      <div className="auth-divider">O CONTINÚA CON</div>
+      <div className="auth-social">
+        {PROVIDERS.map(({ id, label }) => (
+          <button
+            key={id}
+            className="btn"
+            type="button"
+            disabled={disabled}
+            onClick={() => connect(id)}
+          >
+            {leaving === id ? "ABRIENDO…" : label}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/**
+ * Primer acceso con Google o GitHub: la sesión existe pero falta el usuario.
+ * El campo imita la entrada de iniciales de un récord, una casilla por letra.
+ */
+function ChooseUsername({
+  suggested,
+  onSignOut,
+}: {
+  suggested: string;
+  onSignOut: () => void;
+}) {
+  const [username, setUsername] = useState(suggested);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Igual que en `AuthForms`: la página se oculta, no se desmonta.
+  useLayoutEffect(() => {
+    return () => {
+      setPending(false);
+      setError(null);
+    };
+  }, []);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+
+    if (!isValidUsername(normalizeUsername(username))) {
+      setError(USERNAME_RULES);
+      return;
+    }
+
+    setPending(true);
+    setError(null);
+
+    let result: AuthResult;
+    try {
+      result = await createProfileAction({ username });
+    } catch {
+      result = { ok: false, error: "unavailable" };
+    }
+
+    if (result.ok) {
+      // Recarga completa: así `UserContext` vuelve a leer el perfil.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign("/");
+      return;
+    }
+
+    setError(MESSAGES[result.error]);
+    setPending(false);
+  }
+
+  return (
+    <div className="auth-panel slide-in">
+      <h3 className="auth-title yellow">ELIGE TU USUARIO</h3>
+      <p id="auth-name-help">
+        Es el nombre público que verán en los rankings. No podrás cambiarlo
+        después.
+      </p>
+
+      <form onSubmit={submit} noValidate>
+        <div className="field auth-name-field">
+          <label htmlFor="auth-name">Usuario</label>
+          <input
+            id="auth-name"
+            name="username"
+            className="auth-name"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            maxLength={USERNAME_MAX}
+            aria-describedby="auth-name-help"
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+          />
+        </div>
+
+        {error && (
+          <div className="auth-error" role="alert">
+            {error}
+          </div>
+        )}
+
+        <button className="btn lg auth-submit" type="submit" disabled={pending}>
+          {pending ? "GUARDANDO…" : "CONFIRMAR USUARIO"}
+        </button>
+      </form>
+
+      <button
+        className="btn ghost"
+        type="button"
+        onClick={onSignOut}
+        disabled={pending}
+      >
+        CERRAR SESIÓN
+      </button>
+    </div>
+  );
+}
+
 function AuthForms() {
   const [tab, setTab] = useState<Tab>("in");
   const [username, setUsername] = useState("");
@@ -154,6 +328,8 @@ function AuthForms() {
     unconfirmed?: string; // identificador al que reenviar el correo
   } | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState<Provider | null>(null);
+  const busy = pending || leaving !== null;
 
   // Next oculta la página al navegar en vez de desmontarla (`<Activity>`): se
   // limpia para que no vuelvan la contraseña ni los avisos.
@@ -163,6 +339,7 @@ function AuthForms() {
       setPending(false);
       setError(null);
       setSentTo(null);
+      setLeaving(null);
     };
   }, []);
 
@@ -236,7 +413,7 @@ function AuthForms() {
           type="button"
           className={tab === "in" ? "on" : ""}
           aria-pressed={tab === "in"}
-          disabled={pending}
+          disabled={busy}
           onClick={() => changeTab("in")}
         >
           INICIAR SESIÓN
@@ -245,7 +422,7 @@ function AuthForms() {
           type="button"
           className={tab === "up" ? "on" : ""}
           aria-pressed={tab === "up"}
-          disabled={pending}
+          disabled={busy}
           onClick={() => changeTab("up")}
         >
           CREAR CUENTA
@@ -310,7 +487,7 @@ function AuthForms() {
         )}
         {error?.unconfirmed && <ResendButton identifier={error.unconfirmed} />}
 
-        <button className="btn lg auth-submit" type="submit" disabled={pending}>
+        <button className="btn lg auth-submit" type="submit" disabled={busy}>
           {pending
             ? "CONECTANDO…"
             : tab === "in"
@@ -318,6 +495,13 @@ function AuthForms() {
               : "CREAR CUENTA"}
         </button>
       </form>
+
+      <SocialButtons
+        disabled={busy}
+        leaving={leaving}
+        onLeaving={setLeaving}
+        onFail={() => setError({ message: MESSAGES.unavailable })}
+      />
 
       <Link href="/" className="btn ghost auth-guest">
         JUGAR COMO INVITADO
@@ -331,18 +515,27 @@ function AuthForms() {
 }
 
 function AuthContent() {
-  const { user, loading, signOut } = useUser();
-  const linkError = useSearchParams().get("error") === "link";
+  const { user, loading, needsUsername, suggestedUsername, signOut } =
+    useUser();
+  const errorParam = useSearchParams().get("error");
+  const redirectError =
+    errorParam === "link"
+      ? LINK_ERROR
+      : errorParam === "oauth"
+        ? OAUTH_ERROR
+        : null;
 
   return (
     <AuthShell>
-      {linkError && (
+      {redirectError && (
         <div className="auth-error" role="alert">
-          {LINK_ERROR}
+          {redirectError}
         </div>
       )}
       {loading ? (
         <Loading />
+      ) : needsUsername ? (
+        <ChooseUsername suggested={suggestedUsername} onSignOut={signOut} />
       ) : user ? (
         <Account user={user} onSignOut={signOut} />
       ) : (
