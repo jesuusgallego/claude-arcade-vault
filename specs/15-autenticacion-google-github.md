@@ -1,6 +1,6 @@
 # SPEC 15 — Registro e inicio de sesión con Google y GitHub
 
-> **Status:** aprobado
+> **Status:** implementado
 > **Depends on:** SPEC 14
 > **Date:** 2026-12-12
 > **Objective:** Permitir crear la cuenta e iniciar sesión con Google o GitHub, pidiendo un nombre de usuario en el primer acceso.

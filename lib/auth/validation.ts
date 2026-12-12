@@ -27,6 +27,27 @@ export function isValidUsername(username: string): boolean {
   );
 }
 
+/** Usuario propuesto a partir de `user_metadata`, o "" si no sale uno válido. */
+export function suggestUsername(metadata: Record<string, unknown>): string {
+  const text = (value: unknown) =>
+    typeof value === "string" ? value.trim() : "";
+
+  // GitHub trae `user_name`; Google solo el nombre real. El correo no se usa.
+  const fullName = text(metadata.full_name) || text(metadata.name);
+  const source = text(metadata.user_name) || fullName.split(/\s+/)[0];
+
+  const clean = source
+    .normalize("NFD")
+    // Quita tildes y diéresis, pero la Ñ es una letra y se conserva.
+    .replace(/([nN]̃)|\p{Mn}/gu, (_, enie?: string) => enie ?? "")
+    .normalize("NFC")
+    .replace(/[\s@]/g, "")
+    .toUpperCase();
+  const username = [...clean].slice(0, USERNAME_MAX).join("");
+
+  return isValidUsername(username) ? username : "";
+}
+
 export function isValidEmail(email: string): boolean {
   return email.length <= EMAIL_MAX && EMAIL_PATTERN.test(email);
 }

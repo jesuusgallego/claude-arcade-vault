@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { JetBrains_Mono, Press_Start_2P } from "next/font/google";
 import { Suspense } from "react";
 import Nav from "@/components/Nav";
+import UsernameGate from "@/components/UsernameGate";
 import { UserProvider } from "./context/UserContext";
 import "./globals.css";
 
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {/* usePathname se suspende en rutas con params desconocidos (cacheComponents). */}
           <Suspense fallback={null}>
             <Nav />
+            <UsernameGate />
           </Suspense>
           <main className="av-main" style={{ position: "relative", zIndex: 2 }}>
             {children}
