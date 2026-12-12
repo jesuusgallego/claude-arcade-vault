@@ -14,6 +14,7 @@ import {
   W,
   type Skin,
 } from "./constants";
+import type { Sprite, SpriteCache } from "./sprites";
 
 export type Dir = "up" | "down" | "left" | "right";
 export type Cell = { x: number; y: number }; // columna 0–31, fila 0–23
@@ -136,7 +137,11 @@ export function drawGrid(ctx: CanvasRenderingContext2D, skin: Skin): void {
 const SEG_MARGIN = 2;
 const SEG_RADIUS = 5;
 
-function segmentPath(ctx: CanvasRenderingContext2D, c: Cell, skin: Skin): void {
+export function segmentPath(
+  ctx: CanvasRenderingContext2D,
+  c: Cell,
+  skin: Skin,
+): void {
   ctx.beginPath();
   ctx.roundRect(
     c.x * CELL + SEG_MARGIN,
@@ -147,23 +152,31 @@ function segmentPath(ctx: CanvasRenderingContext2D, c: Cell, skin: Skin): void {
   );
 }
 
-/** Cuerpo con glow suave agrupado y opacidad 1 → 0,35 hacia la cola; cabeza con glow fuerte. */
+/**
+ * Cuerpo con glow suave y opacidad 1 → 0,35 hacia la cola; cabeza con glow
+ * fuerte. El halo de cada segmento se copia antes de rellenarlo.
+ */
 export function drawSnake(
   ctx: CanvasRenderingContext2D,
   snake: readonly Cell[],
   crashed: boolean,
   skin: Skin,
+  sprites: SpriteCache,
 ): void {
+  const halo = (glow: Sprite | null, c: Cell) => {
+    if (glow)
+      ctx.drawImage(glow.canvas, c.x * CELL - glow.pad, c.y * CELL - glow.pad);
+  };
   ctx.save();
 
-  // Cuerpo: un solo shadowColor para todos los segmentos.
+  // Cuerpo: el mismo halo para todos los segmentos.
   ctx.fillStyle = skin.body;
-  ctx.shadowColor = skin.body;
-  ctx.shadowBlur = skin.glowBody;
+  const bodyGlow = sprites.segmentGlow(skin.body, skin.glowBody);
   const n = snake.length;
   for (let i = n - 1; i >= 1; i--) {
     const t = n > 2 ? (i - 1) / (n - 2) : 0; // 0 junto a la cabeza, 1 en la cola
     ctx.globalAlpha = 1 - skin.tailFade * t;
+    halo(bodyGlow, snake[i]);
     segmentPath(ctx, snake[i], skin);
     ctx.fill();
   }
@@ -173,8 +186,7 @@ export function drawSnake(
   const color = crashed ? skin.crash : skin.head;
   ctx.globalAlpha = 1;
   ctx.fillStyle = color;
-  ctx.shadowColor = color;
-  ctx.shadowBlur = skin.glowHead;
+  halo(sprites.segmentGlow(color, skin.glowHead), head);
   segmentPath(ctx, head, skin);
   ctx.fill();
 
@@ -331,18 +343,19 @@ export function drawFlashes(
   ctx: CanvasRenderingContext2D,
   flashes: readonly Flash[],
   skin: Skin,
+  sprites: SpriteCache,
 ): void {
   if (flashes.length === 0) return;
   ctx.save();
   ctx.lineWidth = skin.flashLine;
-  ctx.shadowBlur = skin.glowFlash;
   for (const f of flashes) {
     const t = Math.min(1, f.elapsed / FLASH_DURATION);
     const r = (FLASH_R_FROM + (FLASH_R_TO - FLASH_R_FROM) * t) * CELL;
     ctx.globalAlpha = 1 - t;
     const color = skin.fruits[f.kind];
+    const glow = sprites.flashGlow(color, r);
+    if (glow) ctx.drawImage(glow.canvas, f.x - glow.pad, f.y - glow.pad);
     ctx.strokeStyle = color;
-    ctx.shadowColor = color;
     ctx.beginPath();
     ctx.arc(f.x, f.y, r, 0, Math.PI * 2);
     ctx.stroke();

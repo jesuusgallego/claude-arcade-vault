@@ -1,4 +1,7 @@
 import {
+  BLOCK,
+  BOARD_X,
+  BOARD_Y,
   COLS,
   PIECES,
   PIECE_TYPES,
@@ -120,4 +123,40 @@ export function drawBlock(
     ctx.fillRect(px + 1, py + 1, size - 2, skin.highlightHeight);
   }
   ctx.globalAlpha = 1;
+}
+
+/** Borde de un recuadro (pozo o SIGUIENTE) con el glow de la skin. */
+export function drawFrame(
+  ctx: CanvasRenderingContext2D,
+  skin: Skin,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+): void {
+  ctx.save();
+  ctx.strokeStyle = skin.frame;
+  ctx.lineWidth = skin.lineWidth;
+  ctx.shadowColor = skin.frame;
+  ctx.shadowBlur = skin.glow;
+  ctx.strokeRect(x - 1, y - 1, w + 2, h + 2);
+  ctx.restore();
+}
+
+/** Rejilla interior del pozo. */
+export function drawGrid(ctx: CanvasRenderingContext2D, skin: Skin): void {
+  ctx.strokeStyle = skin.grid;
+  ctx.lineWidth = skin.gridLineWidth;
+  ctx.beginPath();
+  for (let c = 1; c < COLS; c++) {
+    const x = BOARD_X + c * BLOCK + 0.5;
+    ctx.moveTo(x, BOARD_Y);
+    ctx.lineTo(x, BOARD_Y + ROWS * BLOCK);
+  }
+  for (let r = 1; r < ROWS; r++) {
+    const y = BOARD_Y + r * BLOCK + 0.5;
+    ctx.moveTo(BOARD_X, y);
+    ctx.lineTo(BOARD_X + COLS * BLOCK, y);
+  }
+  ctx.stroke();
 }

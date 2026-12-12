@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { SKINS, type Skin } from "@/lib/asteroids/constants";
+import { createGlowCache, type GlowCache } from "@/lib/asteroids/sprites";
 import { DEFAULT_SKIN, type SkinId } from "@/lib/skins";
 
 interface AsteroidsGameProps {
@@ -96,14 +97,26 @@ export default function AsteroidsGame({
     // ── Skin helpers ─────────────────────────────────────────────────────────
     const snap = (skin: Skin, v: number) =>
       skin.pixelated ? Math.round(v / 4) * 4 : v;
-    const setGlow = (skin: Skin, color: string) => {
-      ctx.shadowBlur = skin.glow;
-      ctx.shadowColor = color;
+    const setLine = (c: CanvasRenderingContext2D, skin: Skin) => {
+      c.lineJoin = skin.pixelated ? "miter" : "round";
+      c.lineCap = skin.pixelated ? "square" : "butt";
     };
-    const setLine = (skin: Skin) => {
-      ctx.lineJoin = skin.pixelated ? "miter" : "round";
-      ctx.lineCap = skin.pixelated ? "square" : "butt";
-    };
+
+    // ── Sprites ──────────────────────────────────────────────────────────────
+    let activeSkin: Skin | null = null;
+    let glow: GlowCache | null = null; // null si la skin no tiene glow
+
+    /** Copia en el origen el halo de una forma; se llama antes de trazarla. */
+    function halo(
+      key: string | object,
+      extent: number,
+      color: string,
+      draw: (c: CanvasRenderingContext2D) => void,
+    ) {
+      if (!glow) return;
+      const { canvas, half } = glow.get(key, extent, color, draw);
+      ctx.drawImage(canvas, -half, -half);
+    }
 
     // ── Bullet ───────────────────────────────────────────────────────────────
     class Bullet {
@@ -131,22 +144,21 @@ export default function AsteroidsGame({
         if (this.ttl <= 0) this.dead = true;
       }
       draw(skin: Skin) {
+        const shape = (c: CanvasRenderingContext2D) => {
+          c.fillStyle = skin.bullet;
+          if (skin.pixelated) {
+            const s = skin.bulletSize * 2;
+            c.fillRect(-s / 2, -s / 2, s, s);
+          } else {
+            c.beginPath();
+            c.arc(0, 0, skin.bulletSize, 0, Math.PI * 2);
+            c.fill();
+          }
+        };
         ctx.save();
-        ctx.fillStyle = skin.bullet;
-        setGlow(skin, skin.bullet);
-        if (skin.pixelated) {
-          const s = skin.bulletSize * 2;
-          ctx.fillRect(
-            snap(skin, this.x) - s / 2,
-            snap(skin, this.y) - s / 2,
-            s,
-            s,
-          );
-        } else {
-          ctx.beginPath();
-          ctx.arc(this.x, this.y, skin.bulletSize, 0, Math.PI * 2);
-          ctx.fill();
-        }
+        ctx.translate(snap(skin, this.x), snap(skin, this.y));
+        halo("bullet", skin.bulletSize, skin.bullet, shape);
+        shape(ctx);
         ctx.restore();
       }
     }
@@ -200,22 +212,25 @@ export default function AsteroidsGame({
         ];
       }
       draw(skin: Skin) {
+        const shape = (c: CanvasRenderingContext2D) => {
+          c.strokeStyle = skin.asteroid;
+          c.lineWidth = skin.lineWidth;
+          setLine(c, skin);
+          c.beginPath();
+          c.moveTo(snap(skin, this.verts[0][0]), snap(skin, this.verts[0][1]));
+          for (let i = 1; i < this.verts.length; i++)
+            c.lineTo(
+              snap(skin, this.verts[i][0]),
+              snap(skin, this.verts[i][1]),
+            );
+          c.closePath();
+          c.stroke();
+        };
         ctx.save();
         ctx.translate(snap(skin, this.x), snap(skin, this.y));
         ctx.rotate(this.rot);
-        ctx.strokeStyle = skin.asteroid;
-        ctx.lineWidth = skin.lineWidth;
-        setLine(skin);
-        setGlow(skin, skin.asteroid);
-        ctx.beginPath();
-        ctx.moveTo(snap(skin, this.verts[0][0]), snap(skin, this.verts[0][1]));
-        for (let i = 1; i < this.verts.length; i++)
-          ctx.lineTo(
-            snap(skin, this.verts[i][0]),
-            snap(skin, this.verts[i][1]),
-          );
-        ctx.closePath();
-        ctx.stroke();
+        halo(this, this.radius, skin.asteroid, shape);
+        shape(ctx);
         ctx.restore();
       }
     }
@@ -278,28 +293,40 @@ export default function AsteroidsGame({
         if (this.dead) return;
         if (this.invincible > 0 && Math.floor(this.invincible * 8) % 2 === 0)
           return;
+        const setStroke = (c: CanvasRenderingContext2D, color: string) => {
+          c.strokeStyle = color;
+          c.lineWidth = skin.lineWidth;
+          setLine(c, skin);
+        };
+        const hull = (c: CanvasRenderingContext2D) => {
+          setStroke(c, skin.ship);
+          c.beginPath();
+          c.moveTo(20, 0);
+          c.lineTo(-12, -9);
+          c.lineTo(-7, 0);
+          c.lineTo(-12, 9);
+          c.closePath();
+          c.stroke();
+        };
+        const flame = (length: number) => (c: CanvasRenderingContext2D) => {
+          setStroke(c, skin.thrust);
+          c.beginPath();
+          c.moveTo(-8, -4);
+          c.lineTo(-8 - length, 0);
+          c.lineTo(-8, 4);
+          c.stroke();
+        };
         ctx.save();
         ctx.translate(snap(skin, this.x), snap(skin, this.y));
         ctx.rotate(this.angle);
-        ctx.strokeStyle = skin.ship;
-        ctx.lineWidth = skin.lineWidth;
-        setLine(skin);
-        setGlow(skin, skin.ship);
-        ctx.beginPath();
-        ctx.moveTo(20, 0);
-        ctx.lineTo(-12, -9);
-        ctx.lineTo(-7, 0);
-        ctx.lineTo(-12, 9);
-        ctx.closePath();
-        ctx.stroke();
+        halo("ship", 20, skin.ship, hull);
+        hull(ctx);
         if (this.thrusting && Math.random() > 0.35) {
-          ctx.beginPath();
-          ctx.moveTo(-8, -4);
-          ctx.lineTo(-8 - rand(6, 14), 0);
-          ctx.lineTo(-8, 4);
-          ctx.strokeStyle = skin.thrust;
-          setGlow(skin, skin.thrust);
-          ctx.stroke();
+          const length = rand(6, 14);
+          // El halo de la llama va en pasos de 1 px; el trazo, a su largo real.
+          const step = Math.round(length);
+          halo(`flame:${step}`, 8 + step, skin.thrust, flame(step));
+          flame(length)(ctx);
         }
         ctx.restore();
       }
@@ -337,8 +364,23 @@ export default function AsteroidsGame({
         ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
         ctx.strokeStyle = skin.particle;
         ctx.lineWidth = skin.particleLineWidth;
-        setLine(skin);
-        setGlow(skin, skin.particle);
+        setLine(ctx, skin);
+        if (glow) {
+          // Largo de la estela en pasos de 0,5 px: un halo por paso.
+          const length = Math.round(Math.hypot(this.vx, this.vy) * 0.1) / 2;
+          ctx.save();
+          ctx.translate(this.x, this.y);
+          ctx.rotate(Math.atan2(this.vy, this.vx));
+          halo(`particle:${length}`, length, skin.particle, (c) => {
+            c.strokeStyle = skin.particle;
+            c.lineWidth = skin.particleLineWidth;
+            c.beginPath();
+            c.moveTo(0, 0);
+            c.lineTo(-length, 0);
+            c.stroke();
+          });
+          ctx.restore();
+        }
         ctx.beginPath();
         ctx.moveTo(snap(skin, this.x), snap(skin, this.y));
         ctx.lineTo(
@@ -475,46 +517,92 @@ export default function AsteroidsGame({
     }
 
     // ── Draw ─────────────────────────────────────────────────────────────────
-    function drawLifeIcon(skin: Skin, x: number, y: number) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(-Math.PI / 2);
-      ctx.strokeStyle = skin.ship;
-      ctx.lineWidth = skin.lifeLineWidth;
-      setLine(skin);
-      setGlow(skin, skin.ship);
-      ctx.beginPath();
-      ctx.moveTo(9, 0);
-      ctx.lineTo(-6, -5);
-      ctx.lineTo(-3, 0);
-      ctx.lineTo(-6, 5);
-      ctx.closePath();
-      ctx.stroke();
-      ctx.restore();
+    function drawLifeIcon(
+      c: CanvasRenderingContext2D,
+      skin: Skin,
+      x: number,
+      y: number,
+    ) {
+      c.save();
+      c.translate(x, y);
+      c.rotate(-Math.PI / 2);
+      c.strokeStyle = skin.ship;
+      c.lineWidth = skin.lifeLineWidth;
+      setLine(c, skin);
+      setHudGlow(c, skin, skin.ship);
+      c.beginPath();
+      c.moveTo(9, 0);
+      c.lineTo(-6, -5);
+      c.lineTo(-3, 0);
+      c.lineTo(-6, 5);
+      c.closePath();
+      c.stroke();
+      c.restore();
     }
 
-    function drawHUD(skin: Skin) {
-      ctx.save();
-      ctx.fillStyle = skin.hud;
-      ctx.font = skin.hudFont;
-      setGlow(skin, skin.hud);
-      ctx.textAlign = "left";
-      ctx.fillText(`SCORE  ${score}`, 14, 26);
-      ctx.textAlign = "center";
-      ctx.fillText(`NIVEL ${level}`, W / 2, 26);
-      ctx.restore();
-      for (let i = 0; i < lives; i++) drawLifeIcon(skin, W - 16 - i * 22, 18);
+    function drawHUD(c: CanvasRenderingContext2D, skin: Skin) {
+      c.save();
+      c.fillStyle = skin.hud;
+      c.font = skin.hudFont;
+      setHudGlow(c, skin, skin.hud);
+      c.textAlign = "left";
+      c.fillText(`SCORE  ${score}`, 14, 26);
+      c.textAlign = "center";
+      c.fillText(`NIVEL ${level}`, W / 2, 26);
+      c.restore();
+      for (let i = 0; i < lives; i++)
+        drawLifeIcon(c, skin, W - 16 - i * 22, 18);
+    }
+
+    // El halo del HUD se guarda en una capa que solo se rehace al cambiar.
+    const HUD_HEIGHT = 64;
+    const HUD_OFFSCREEN = 4096;
+    const hudLayer = document.createElement("canvas");
+    hudLayer.width = W;
+    hudLayer.height = HUD_HEIGHT;
+    const hudCtx = hudLayer.getContext("2d")!;
+    let hudState = "";
+
+    /** Solo la capa del HUD lleva sombra: en ella queda el halo, sin la forma. */
+    function setHudGlow(
+      c: CanvasRenderingContext2D,
+      skin: Skin,
+      color: string,
+    ) {
+      if (c !== hudCtx) return;
+      c.shadowBlur = skin.glow;
+      c.shadowColor = color;
+      c.shadowOffsetX = HUD_OFFSCREEN;
+    }
+
+    function copyHUDGlow(skin: Skin) {
+      const next = `${score}|${level}|${lives}`;
+      if (next !== hudState) {
+        hudState = next;
+        hudCtx.clearRect(0, 0, W, HUD_HEIGHT);
+        hudCtx.save();
+        hudCtx.translate(-HUD_OFFSCREEN, 0);
+        drawHUD(hudCtx, skin);
+        hudCtx.restore();
+      }
+      ctx.drawImage(hudLayer, 0, 0);
     }
 
     function draw() {
       const skin = SKINS[skinRef.current];
+      if (skin !== activeSkin) {
+        activeSkin = skin;
+        glow = skin.glow ? createGlowCache(skin.glow, skin.lineWidth) : null;
+        hudState = "";
+      }
       ctx.fillStyle = skin.background;
       ctx.fillRect(0, 0, W, H);
       particles.forEach((p) => p.draw(skin));
       asteroids.forEach((a) => a.draw(skin));
       bullets.forEach((b) => b.draw(skin));
       ship.draw(skin);
-      drawHUD(skin);
+      if (glow) copyHUDGlow(skin);
+      drawHUD(ctx, skin);
       // GAME OVER overlay removed — React modal handles it
     }
 

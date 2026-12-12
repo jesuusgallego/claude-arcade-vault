@@ -25,8 +25,6 @@ import {
   FRUIT_KINDS,
   drawFlashes,
   drawFruit,
-  drawGrid,
-  drawObstacles,
   drawSnake,
   freeCells,
   isOpposite,
@@ -34,6 +32,7 @@ import {
   placeObstacles,
   stepInterval,
 } from "./entities";
+import { createSpriteCache } from "./sprites";
 
 export type SnakeStats = {
   score: number;
@@ -104,6 +103,7 @@ export function createSnakeEngine(
   let gameOverFired = false;
   let lastEmitted: SnakeStats | null = null;
   let skin: Skin = SKINS[initialSkin];
+  let sprites = createSpriteCache(skin);
 
   function emitStats() {
     const length = snake.length;
@@ -251,11 +251,16 @@ export function createSnakeEngine(
 
   // ── Draw ──────────────────────────────────────────────────────────────────
   function draw() {
-    drawGrid(ctx, skin);
-    drawObstacles(ctx, obstacles, skin);
-    if (fruit) drawFruit(ctx, fruit, skin);
-    drawFlashes(ctx, flashes, skin);
-    drawSnake(ctx, snake, crashed, skin);
+    ctx.drawImage(sprites.board, 0, 0);
+    if (obstacles.length > 0) ctx.drawImage(sprites.obstacles(obstacles), 0, 0);
+    // Sin glow no hay nada que ahorrar, y el sprite alteraría los bordes de
+    // medio píxel de la fruta pixelada.
+    if (fruit && skin.glowFruit > 0) {
+      const { canvas: image, pad } = sprites.fruit(fruit.kind);
+      ctx.drawImage(image, fruit.x * CELL - pad, fruit.y * CELL - pad);
+    } else if (fruit) drawFruit(ctx, fruit, skin);
+    drawFlashes(ctx, flashes, skin, sprites);
+    drawSnake(ctx, snake, crashed, skin, sprites);
   }
 
   // ── Bucle ─────────────────────────────────────────────────────────────────
@@ -316,6 +321,7 @@ export function createSnakeEngine(
     },
     setSkin(id) {
       skin = SKINS[id];
+      sprites = createSpriteCache(skin);
       draw(); // repinta también en pausa o tras el game over
     },
     end() {

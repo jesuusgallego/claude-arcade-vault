@@ -32,6 +32,8 @@ Usa siempre /frontend-design para hacer la interfaz de usuario
 
 `mobile-porter` (`.claude/agents/mobile-porter.md`) revisa cómo se ve y se usa la plataforma en móvil (navegador móvil y web abierta como app): desbordes, objetivos táctiles, `Nav`, formularios, safe areas y `viewport`. Audita con Playwright en 360×640, 390×844, 844×390 y 768×1024, usa 1280×800 como control de escritorio y corrige en `app/globals.css`, componentes y `app/layout.tsx`. No toca motores, Supabase ni specs; PWA, gestos y bloqueo de orientación quedan para specs futuras.
 
+`game-performance` (`.claude/agents/game-performance.md`, también como `/game-performance <juego…|todos>`) mide con Playwright y build de producción el rendimiento de uno o varios juegos y lo mejora con el método de la spec 13 (sprites y capas pre-renderizadas), sin cambiar su aspecto ni sus reglas.
+
 ## Comandos
 
 ```bash

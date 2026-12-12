@@ -6,7 +6,6 @@ import {
   COLS,
   DROP_STEP,
   GHOST_ALPHA,
-  H,
   HARD_DROP_POINTS,
   KICKS,
   LINE_SCORES,
@@ -19,7 +18,6 @@ import {
   ROWS,
   SKINS,
   SOFT_DROP_POINTS,
-  W,
 } from "./constants";
 import { DEFAULT_SKIN, type SkinId } from "@/lib/skins";
 import {
@@ -34,6 +32,7 @@ import {
   randomPiece,
   rotateCW,
 } from "./entities";
+import { createSpriteCache } from "./sprites";
 
 export type BlockfallStats = {
   score: number;
@@ -96,6 +95,7 @@ export function createBlockfallEngine(
   let gameOverFired = false;
   let lastEmitted: BlockfallStats | null = null;
   let skin = SKINS[initialSkin];
+  let sprites = createSpriteCache(skin);
 
   function emitStats() {
     if (
@@ -212,43 +212,11 @@ export function createBlockfallEngine(
   }
 
   // ── Draw ──────────────────────────────────────────────────────────────────
-  function drawFrame(x: number, y: number, w: number, h: number) {
-    ctx.save();
-    ctx.strokeStyle = skin.frame;
-    ctx.lineWidth = skin.lineWidth;
-    ctx.shadowColor = skin.frame;
-    ctx.shadowBlur = skin.glow;
-    ctx.strokeRect(x - 1, y - 1, w + 2, h + 2);
-    ctx.restore();
-  }
-
-  function drawGrid() {
-    ctx.strokeStyle = skin.grid;
-    ctx.lineWidth = skin.gridLineWidth;
-    ctx.beginPath();
-    for (let c = 1; c < COLS; c++) {
-      const x = BOARD_X + c * BLOCK + 0.5;
-      ctx.moveTo(x, BOARD_Y);
-      ctx.lineTo(x, BOARD_Y + ROWS * BLOCK);
-    }
-    for (let r = 1; r < ROWS; r++) {
-      const y = BOARD_Y + r * BLOCK + 0.5;
-      ctx.moveTo(BOARD_X, y);
-      ctx.lineTo(BOARD_X + COLS * BLOCK, y);
-    }
-    ctx.stroke();
-  }
-
-  function drawPiece(piece: Piece, y: number, alpha: number, glow: boolean) {
-    const color = skin.pieces[piece.type];
+  function drawPiece(piece: Piece, y: number, alpha: number) {
     for (let r = 0; r < piece.shape.length; r++)
       for (let c = 0; c < piece.shape[r].length; c++) {
         const type = piece.shape[r][c];
         if (!type || y + r < 0) continue;
-        if (glow && skin.pieceGlow > 0) {
-          ctx.shadowColor = color;
-          ctx.shadowBlur = skin.pieceGlow;
-        }
         drawBlock(
           ctx,
           skin,
@@ -259,12 +227,13 @@ export function createBlockfallEngine(
           alpha,
         );
       }
-    ctx.shadowBlur = 0;
   }
 
   function drawNext() {
-    drawFrame(NEXT_X, NEXT_Y, NEXT_SIZE, NEXT_SIZE);
+    const panel = sprites.nextPanel;
+    ctx.drawImage(panel.canvas, panel.x, panel.y);
 
+    // El texto va en el canvas visible: en una capa transparente se suaviza distinto.
     ctx.fillStyle = skin.label;
     ctx.font = skin.font;
     ctx.textAlign = "center";
@@ -287,13 +256,8 @@ export function createBlockfallEngine(
   }
 
   function draw() {
-    ctx.shadowBlur = 0;
     ctx.globalAlpha = 1;
-    ctx.fillStyle = skin.bg;
-    ctx.fillRect(0, 0, W, H);
-
-    drawGrid();
-    drawFrame(BOARD_X, BOARD_Y, COLS * BLOCK, ROWS * BLOCK);
+    ctx.drawImage(sprites.board, 0, 0);
 
     // Bloques fijados: sin glow.
     for (let r = 0; r < ROWS; r++)
@@ -308,8 +272,13 @@ export function createBlockfallEngine(
         );
 
     if (status !== "gameover") {
-      drawPiece(current, ghostY(board, current), GHOST_ALPHA, false);
-      drawPiece(current, current.y, 1, true);
+      drawPiece(current, ghostY(board, current), GHOST_ALPHA);
+      const sprite = sprites.piece(current);
+      ctx.drawImage(
+        sprite.canvas,
+        BOARD_X + current.x * BLOCK - sprite.x,
+        BOARD_Y + current.y * BLOCK - sprite.y,
+      );
     }
 
     drawNext();
@@ -363,6 +332,7 @@ export function createBlockfallEngine(
     },
     setSkin(id) {
       skin = SKINS[id];
+      sprites = createSpriteCache(skin);
       draw();
     },
     end() {
