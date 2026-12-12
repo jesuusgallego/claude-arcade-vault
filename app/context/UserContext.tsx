@@ -1,55 +1,97 @@
 "use client";
 
-import { createContext, useContext, useSyncExternalStore } from "react";
-
-const KEY = "av_user";
-const EVENT = "av_user_change";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { createClient } from "@/lib/supabase/client";
 
 interface UserContextValue {
-  user: string | null;
-  login: (name: string) => void;
-  signOut: () => void;
+  user: string | null; // username del perfil
+  loading: boolean; // true hasta conocer la sesión
+  signOut: () => Promise<void>;
 }
 
 const UserContext = createContext<UserContextValue>({
   user: null,
-  login: () => {},
-  signOut: () => {},
+  loading: true,
+  signOut: async () => {},
 });
 
-function subscribe(onChange: () => void) {
-  window.addEventListener("storage", onChange);
-  window.addEventListener(EVENT, onChange);
-  return () => {
-    window.removeEventListener("storage", onChange);
-    window.removeEventListener(EVENT, onChange);
-  };
-}
-
-// En el servidor y en la hidratación no hay sesión: evita mismatches.
-const getSnapshot = () => localStorage.getItem(KEY);
-const getServerSnapshot = () => null;
-
-function login(name: string) {
-  localStorage.setItem(KEY, name.trim() || "JUGADOR");
-  window.dispatchEvent(new Event(EVENT));
-}
-
-function signOut() {
-  localStorage.removeItem(KEY);
-  window.dispatchEvent(new Event(EVENT));
+/** Cierra la sesión solo en este navegador; `onAuthStateChange` avisa a la UI. */
+async function signOut() {
+  const { error } = await createClient().auth.signOut({ scope: "local" });
+  if (error) console.error("[signOut]", error.message);
 }
 
 export function UserProvider({ children }: { children: React.ReactNode }) {
-  const user = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  // `undefined`: aún no se sabe si hay sesión.
+  const [userId, setUserId] = useState<string | null | undefined>(undefined);
+  const [profile, setProfile] = useState<{
+    id: string;
+    username: string | null;
+  } | null>(null);
+
+  useEffect(() => {
+    try {
+      const { data } = createClient().auth.onAuthStateChange((_, session) => {
+        setUserId(session?.user.id ?? null);
+      });
+      return () => data.subscription.unsubscribe();
+    } catch (err) {
+      // Sin configuración de Supabase la web sigue funcionando como invitado.
+      console.error("[UserProvider]", err);
+      queueMicrotask(() => setUserId(null));
+    }
+  }, []);
+
+  // Fuera del callback de Auth: llamar a Supabase dentro de él lo bloquea.
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+
+    createClient()
+      .from("profiles")
+      .select("username")
+      .eq("id", userId)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (error) console.error("[UserProvider]", error.message);
+        if (!cancelled) {
+          setProfile({ id: userId, username: data?.username ?? null });
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  const ready = profile !== null && profile.id === userId;
+  const user = ready ? profile.username : null;
+  const loading = userId === undefined || (userId !== null && !ready);
 
   return (
-    <UserContext.Provider value={{ user, login, signOut }}>
+    <UserContext.Provider value={{ user, loading, signOut }}>
       {children}
     </UserContext.Provider>
   );
 }
 
+const subscribeNothing = () => () => {};
+
 export function useUser() {
-  return useContext(UserContext);
+  const value = useContext(UserContext);
+  // Un árbol dentro de `<Suspense>` puede hidratarse cuando la sesión ya se
+  // conoce: hasta hidratar se responde «cargando», como hizo el servidor.
+  const hydrated = useSyncExternalStore(
+    subscribeNothing,
+    () => true,
+    () => false,
+  );
+
+  return hydrated ? value : { ...value, user: null, loading: true };
 }

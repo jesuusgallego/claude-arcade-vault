@@ -13,6 +13,7 @@ import {
   type SkinId,
 } from "@/lib/skins";
 import type { TouchLayout } from "@/lib/touch-controls";
+import ScoreSave from "./ScoreSave";
 import TouchControls from "./TouchControls";
 
 export type HudStat = { label: string; value: string; className?: string };
@@ -27,7 +28,7 @@ export type GameApi = {
   skin: SkinId;
 };
 
-type SaveState = "idle" | "saving" | "saved" | "error";
+type SaveState = "idle" | "saving" | "saved" | "error" | "expired";
 
 type Props = {
   gameId: string;
@@ -65,7 +66,6 @@ export default function GameShell({
   const [paused, setPaused] = useState(false);
   const [over, setOver] = useState(false);
   const [finalScore, setFinalScore] = useState(0);
-  const [name, setName] = useState(user ?? "INVITADO");
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [gameKey, setGameKey] = useState(0);
   const [skin, setSkinState] = useState<SkinId>(DEFAULT_SKIN);
@@ -84,14 +84,10 @@ export default function GameShell({
   // Bloqueo síncrono: un doble clic llega antes de que se pinte `disabled`.
   const savingRef = useRef(false);
 
-  const openModal = useCallback(
-    (final: number) => {
-      setFinalScore(final);
-      setName(localStorage.getItem("av_player_name") || user || "INVITADO");
-      setOver(true);
-    },
-    [user],
-  );
+  const openModal = useCallback((final: number) => {
+    setFinalScore(final);
+    setOver(true);
+  }, []);
 
   // P / Escape alternan la pausa, salvo con el modal abierto o escribiendo.
   useEffect(() => {
@@ -122,23 +118,18 @@ export default function GameShell({
     setPaused(false);
     setOver(false);
     setSaveState("idle");
-    setName(user ?? "INVITADO");
     setGameKey((k) => k + 1);
   }
 
   async function save() {
-    const trimmed = name.trim();
-    if (!trimmed || savingRef.current) return;
+    if (savingRef.current) return;
     savingRef.current = true;
     setSaveState("saving");
-    localStorage.setItem("av_player_name", trimmed);
     try {
-      const result = await saveScoreAction({
-        gameId,
-        name: trimmed,
-        score: finalScore,
-      });
-      setSaveState(result.ok ? "saved" : "error");
+      const result = await saveScoreAction({ gameId, score: finalScore });
+      if (result.ok) setSaveState("saved");
+      else
+        setSaveState(result.error === "unauthenticated" ? "expired" : "error");
     } catch {
       setSaveState("error");
     } finally {
@@ -168,7 +159,7 @@ export default function GameShell({
           <div className="hud-stat">
             <div className="l">Jugador</div>
             <div className="v" style={{ color: "var(--ink)" }}>
-              {name}
+              {user ?? "INVITADO"}
             </div>
           </div>
           <div className="hud-stat">
@@ -281,29 +272,16 @@ export default function GameShell({
             <div className="final">{finalScore.toLocaleString("es-ES")}</div>
             {saveState !== "saved" ? (
               <>
-                <div className="input-row">
-                  <input
-                    value={name}
-                    onChange={(e) =>
-                      setName(e.target.value.toUpperCase().slice(0, 10))
-                    }
-                    placeholder="TUS INICIALES"
-                    maxLength={10}
-                    disabled={saveState === "saving"}
-                  />
-                  <button
-                    className="btn yellow"
-                    onClick={save}
-                    disabled={saveState === "saving" || !name.trim()}
-                  >
-                    {saveState === "saving"
-                      ? "GUARDANDO…"
-                      : "GUARDAR PUNTUACIÓN"}
-                  </button>
-                </div>
+                <ScoreSave saving={saveState === "saving"} onSave={save} />
                 {saveState === "error" && (
                   <div className="save-error" role="alert">
                     ▸ NO SE PUDO GUARDAR
+                  </div>
+                )}
+                {saveState === "expired" && (
+                  <div className="save-error" role="alert">
+                    ▸ TU SESIÓN HA CADUCADO.{" "}
+                    <Link href="/auth">VUELVE A ENTRAR</Link>
                   </div>
                 )}
               </>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { use, useEffect, useState } from "react";
 import { useUser } from "@/app/context/UserContext";
+import ScoreSave from "@/components/games/ScoreSave";
 
 export default function GamePlayer({
   params,
@@ -17,7 +18,6 @@ export default function GamePlayer({
   const level = 1 + Math.floor(score / 2500);
   const [paused, setPaused] = useState(false);
   const [over, setOver] = useState(false);
-  const [name, setName] = useState(user ?? "INVITADO");
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -34,7 +34,6 @@ export default function GamePlayer({
     setPaused(false);
     setOver(false);
     setSaved(false);
-    setName(user ?? "INVITADO");
   }
 
   return (
@@ -44,7 +43,7 @@ export default function GamePlayer({
           <div className="hud-stat">
             <div className="l">Jugador</div>
             <div className="v" style={{ color: "var(--ink)" }}>
-              {name}
+              {user ?? "INVITADO"}
             </div>
           </div>
           <div className="hud-stat">
@@ -120,18 +119,7 @@ export default function GamePlayer({
             <div className="final-label">PUNTUACIÓN FINAL</div>
             <div className="final">{score.toLocaleString("es-ES")}</div>
             {!saved ? (
-              <div className="input-row">
-                <input
-                  value={name}
-                  onChange={(e) =>
-                    setName(e.target.value.toUpperCase().slice(0, 10))
-                  }
-                  placeholder="TUS INICIALES"
-                />
-                <button className="btn yellow" onClick={() => setSaved(true)}>
-                  GUARDAR PUNTUACIÓN
-                </button>
-              </div>
+              <ScoreSave onSave={() => setSaved(true)} />
             ) : (
               <div className="toast-saved">▸ PUNTUACIÓN GUARDADA_</div>
             )}
