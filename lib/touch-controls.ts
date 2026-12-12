@@ -50,9 +50,17 @@ const down: TouchButton = {
 };
 
 export const TOUCH_LAYOUTS: Record<
-  "asteroids" | "blockfall" | "brickstorm" | "snake",
+  "asteroids" | "blockfall" | "brickstorm" | "snake" | "neon-crossing",
   TouchLayout
 > = {
+  "neon-crossing": {
+    dpad: {
+      up: { id: "up", label: "Arriba", ariaLabel: "Arriba", code: "ArrowUp" },
+      left,
+      right,
+      down: { ...down, ariaLabel: "Abajo" },
+    },
+  },
   asteroids: {
     dpad: {
       up: {

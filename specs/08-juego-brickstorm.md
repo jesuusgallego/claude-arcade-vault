@@ -1,6 +1,6 @@
 # SPEC 08 — Juego BRICKSTORM jugable con leaderboard
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 05, SPEC 06, SPEC 07
 > **Date:** 2026-12-08
 > **Objective:** Portar el rompeladrillos de `references/started-games/04-arkanoid/` como motor TypeScript en canvas vectorial neón dentro de `/games/brickstorm/play`, con su fila en el catálogo de Supabase y su ranking real en la ficha y el Salón.

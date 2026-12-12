@@ -10,20 +10,7 @@ Arcade Vault: plataforma para jugar juegos online y competir por la mayor cantid
 
 El desarrollo sigue **Spec Driven Design** con las skills `/spec` y `/spec-impl` de [Klerith/fernando-skills](https://github.com/Klerith/fernando-skills) (`npx skills@latest add Klerith/fernando-skills`). Las nuevas funcionalidades se especifican primero en `specs/NN-slug.md` y después se implementan a partir de la spec. Configuración en `specs/.spec-config.yml`: `/spec-impl` crea la rama `spec-NN-slug` automáticamente y **no** hace commits por paso.
 
-### Estado de las specs
-
-| Spec | Contenido                                                             | Estado       |
-| ---- | --------------------------------------------------------------------- | ------------ |
-| 01   | MVP visual: Biblioteca, Detalle, Reproductor, Auth y Salón de la Fama | Implementada |
-| 02   | Landing de inicio en `/`                                              | Implementada |
-| 03   | Página Acerca de + formulario de contacto con Resend                  | Implementada |
-| 04   | Integración base con Supabase (clientes tipados, env, migraciones)    | Implementada |
-| 05   | Juego de asteroides jugable en canvas                                 | Implementada |
-| 06   | Tablas `games` y `scores` en Supabase + leaderboard real              | Implementada |
-| 07   | Juego BLOCKFALL (bloques que caen) + extracción de `GameShell`        | Implementada |
-| 08   | Juego BRICKSTORM (rompeladrillos)                                     | Implementada |
-| 09   | Juego SNAKE (serpiente sobre rejilla)                                 | Implementada |
-| 11   | Gamepad MK-II para los controles táctiles (D-pad + A/B)               | En curso     |
+El estado de cada spec está en su propia cabecera (`> **Status:**`). No mantengas en este archivo una tabla ni un listado de specs.
 
 > Tras la spec 06 el código se adaptó al repositorio del curso: las rutas pasaron a inglés y el juego se llama `asteroids`. Las specs antiguas todavía mencionan rutas en español (`/juegos`, `/salon`, `/acerca`, `rocas`) y archivos que ya no existen (`lib/games.ts`, `lib/scores.ts`, `lib/session.ts`, `components/game-player.tsx`); el código actual manda.
 
@@ -33,7 +20,11 @@ Usa siempre /frontend-design para hacer la interfaz de usuario
 
 `/add-game <referencia o descripción>` (`.claude/skills/add-game/`) genera la spec `specs/NN-juego-<id>.md` de un juego nuevo (motor canvas + fila en `games` + leaderboard), portado de `references/started-games/` o desde cero, siguiendo el proceso del skill `/spec`. Solo escribe la spec.
 
+`/spec-impl-game <NN-juego-id>` (`.claude/skills/spec-impl-game/`) implementa la spec de un juego igual que `/spec-impl` (lee su `SKILL.md` y aplica sus fases) y, al terminar el último paso, lanza **en secuencia** los agentes `skin-designer` y después `mobile-porter` sobre el juego. Los cambios de los agentes quedan sin commitear.
+
 ## Agentes
+
+`skin-designer` (`.claude/agents/skin-designer.md`) audita las skins de un juego (`classic`, `neon`, `retro`) y añade las que falten en `lib/<id>/` y `GameShell`. Solo cambia apariencia.
 
 `game-planner` (`.claude/agents/game-planner.md`) planifica y decide qué juego nuevo encaja en la plataforma (huecos de categoría/color, viabilidad en canvas, originalidad). Tiene memoria persistente de proyecto en `.claude/agent-memory/game-planner/` para recordar las instrucciones que se le dieron antes, y apunta sus propuestas en `references/game-suggestions-to-do.md`. No escribe specs: el siguiente paso es `/add-game`.
 
@@ -62,7 +53,7 @@ Un hook `PostToolUse` (`.claude/hooks/format-and-lint.mjs`) ejecuta Prettier y E
 - `/` — landing (`app/page.tsx`), con `RevealObserver` para animaciones al hacer scroll.
 - `/games` — biblioteca (`GamesGrid`); `/games/[id]` — ficha del juego con su top de puntuaciones.
 - `/games/[id]/play` — reproductor genérico **simulado** (`GamePlayer.tsx`, la puntuación es ficticia).
-- `/games/{asteroids,blockfall,brickstorm,snake}/play` — juegos reales (rutas estáticas que tienen prioridad sobre `[id]/play`). Ver «Juegos» abajo.
+- `/games/<id>/play` — juegos reales, los de `references/implemented-games.md` (rutas estáticas que tienen prioridad sobre `[id]/play`). Ver «Juegos» abajo.
 - `/hall-of-fame` — Salón de la Fama con rankings reales por juego.
 - `/about` — Acerca de + formulario de contacto que hace `POST /api/contact` (Route Handler con Resend).
 - `/auth` — login **simulado**: guarda el nombre en `localStorage` (`av_user`) vía `app/context/UserContext.tsx`. Todavía no hay Supabase Auth.
@@ -88,7 +79,7 @@ Los juegos no usan el nombre ni el arte del juego original en el que se inspiran
 
 - Proyecto ref `ozewfehtzzkkktrfoxkk`, accesible también por el MCP `supabase` (`.mcp.json`).
 - Migraciones en `supabase/migrations/`. Esquema actual (la segunda migración rehace la primera; las siguientes solo añaden filas a `games`):
-  - `games` — catálogo completo (`id` slug, `title`, `short`, `long`, `cat` ∈ ARCADE/PUZZLE/SHOOTER, `cover`, `color` ∈ cyan/magenta/yellow/green). Contiene `asteroids`, `blockfall`, `brickstorm` y `snake`.
+  - `games` — catálogo completo (`id` slug, `title`, `short`, `long`, `cat` ∈ ARCADE/PUZZLE/SHOOTER, `cover`, `color` ∈ cyan/magenta/yellow/green). Sus filas corresponden a los juegos de `references/implemented-games.md`.
   - `scores` — `id uuid`, `game_id` (FK a `games`), `player_name` (1–10 caracteres), `score` (0–10 000 000), `user_id uuid` nullable, `created_at`.
   - RLS activado: lectura pública e inserción anónima; sin update ni delete.
 - Clientes en `lib/supabase/`:

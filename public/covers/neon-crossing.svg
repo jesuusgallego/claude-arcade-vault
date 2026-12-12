@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+<defs>
+<linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#001a3a"/><stop offset="1" stop-color="#002b45"/></linearGradient>
+<pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="2" fill="#000" fill-opacity=".18"/></pattern>
+<filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<g id="log-seg"><rect x="2" y="7" width="36" height="26" rx="5" fill="#3a3000" stroke="#f5ff00" stroke-opacity=".7" stroke-width="2"/><path d="M10 14h20M10 26h20" stroke="#f5ff00" stroke-opacity=".35" stroke-width="2"/></g>
+<path id="hex" d="M11 5h18l9 15-9 15H11L2 20z" fill="#00333c" stroke="#00f5ff" stroke-width="2.5"/>
+</defs>
+
+<rect width="640" height="480" fill="#05050f"/>
+
+<!-- Metas: 5 plataformas de 2 columnas separadas por muro -->
+<path d="M0 0h40v40H0zM120 0h40v40h-40zM240 0h40v40h-40zM360 0h40v40h-40zM480 0h40v40h-40zM600 0h40v40h-40z" fill="#3a0a24"/>
+<g fill="#063d2a" stroke="#00ff88" stroke-width="3">
+<path d="M42 40V2h76v38M162 40V2h76v38M282 40V2h76v38M402 40V2h76v38M522 40V2h76v38"/>
+<path fill="none" d="M70 25l10-10 10 10M190 25l10-10 10 10M310 25l10-10 10 10M430 25l10-10 10 10M550 25l10-10 10 10"/>
+</g>
+
+<!-- Canal -->
+<rect y="40" width="640" height="160" fill="url(#water)"/>
+<path d="M20 72h30M250 66h22M430 76h34M90 152h26M330 148h30M560 158h24M180 116h20M500 112h28" stroke="#00f5ff" stroke-opacity=".22" stroke-width="2"/>
+<g filter="url(#glow)">
+<use href="#hex" x="0" y="40"/><use href="#hex" x="40" y="40"/><use href="#hex" x="200" y="40"/><use href="#hex" x="240" y="40"/><use href="#hex" x="480" y="40"/><use href="#hex" x="520" y="40"/>
+<use href="#log-seg" x="120" y="80"/><use href="#log-seg" x="160" y="80"/><use href="#log-seg" x="200" y="80"/><use href="#log-seg" x="240" y="80"/><use href="#log-seg" x="440" y="80"/><use href="#log-seg" x="480" y="80"/><use href="#log-seg" x="520" y="80"/><use href="#log-seg" x="560" y="80"/>
+<use href="#log-seg" x="40" y="120"/><use href="#log-seg" x="80" y="120"/><use href="#log-seg" x="120" y="120"/><use href="#log-seg" x="360" y="120"/><use href="#log-seg" x="400" y="120"/><use href="#log-seg" x="440" y="120"/>
+<use href="#hex" x="80" y="160"/><use href="#hex" x="120" y="160"/><use href="#hex" x="160" y="160"/><use href="#hex" x="520" y="160" opacity=".35"/><use href="#hex" x="560" y="160" opacity=".35"/><use href="#hex" x="600" y="160" opacity=".35"/>
+</g>
+
+<!-- Mediana y salida -->
+<g fill="#1a0f2e"><rect y="200" width="640" height="40"/><rect y="440" width="640" height="40"/></g>
+<path d="M0 201h640M0 239h640M0 441h640" stroke="#00ff88" stroke-opacity=".5" stroke-width="2"/>
+
+<!-- Carretera -->
+<path d="M0 280h640M0 320h640M0 360h640M0 400h640" stroke="#fff" stroke-opacity=".14" stroke-width="2" stroke-dasharray="20 20"/>
+<g filter="url(#glow)">
+<!-- coches -->
+<g fill="#2a0016" stroke="#ff006e" stroke-width="2.5"><path d="M92 250l14-4h26l8 8v12l-8 8h-26l-14-4z"/><path d="M492 250l14-4h26l8 8v12l-8 8h-26l-14-4z"/></g>
+<path d="M142 253h54M142 267h38M542 253h60M542 267h42" stroke="#ff006e" stroke-opacity=".45" stroke-width="3"/>
+<!-- camión de tres celdas -->
+<g fill="#22222e" stroke="#b8c4d8" stroke-width="2.5"><rect x="110" y="286" width="82" height="28" rx="2"/><path d="M196 286h22l10 9v19h-32z"/></g>
+<rect x="221" y="298" width="6" height="12" fill="#f5ff00"/>
+<g fill="#2a2a00" stroke="#f5ff00" stroke-width="2.5"><path d="M416 330l14-4h26l8 8v12l-8 8h-26l-14-4z"/><path d="M36 330l14-4h26l8 8v12l-8 8H50l-14-4z"/></g>
+<!-- camión de dos celdas -->
+<g fill="#22222e" stroke="#b8c4d8" stroke-width="2.5"><rect x="484" y="366" width="44" height="28" rx="2"/><path d="M532 366h20l10 9v19h-30z"/></g>
+<g fill="#2a0016" stroke="#ff006e" stroke-width="2.5"><path d="M122 410l14-4h26l8 8v12l-8 8h-26l-14-4z"/></g>
+</g>
+
+<!-- Estela del salto -->
+<g fill="none" stroke="#00ff88" stroke-width="3" stroke-linecap="round">
+<path d="M292 424v-30M320 436v-46M348 424v-30" stroke-opacity=".4"/>
+</g>
+
+<!-- Rana robot en pleno salto, patas extendidas -->
+<g transform="translate(320 300)" filter="url(#glow)" stroke-linejoin="round" stroke-linecap="round">
+<g fill="none" stroke="#00ff88" stroke-width="10">
+<path d="M-30 26L-72 46L-52 92"/><path d="M30 26L72 46L52 92"/>
+<path d="M-32-20L-66-34L-60-72"/><path d="M32-20L66-34L60-72"/>
+</g>
+<g stroke="#00ff88" stroke-width="6" fill="none">
+<path d="M-52 92l-18 12M-52 92l2 18M52 92l18 12M52 92l-2 18M-60-72l-14-12M-60-72l8-18M60-72l14-12M60-72l-8-18"/>
+</g>
+<g fill="#05050f" stroke="#00ff88" stroke-width="4"><circle cx="-72" cy="46" r="7"/><circle cx="72" cy="46" r="7"/><circle cx="-66" cy="-34" r="7"/><circle cx="66" cy="-34" r="7"/></g>
+<path d="M-24-52H24L44-20L36 40L14 58H-14L-36 40L-44-20Z" fill="#06291c" stroke="#00ff88" stroke-width="5"/>
+<path d="M-20-8L0 6L20-8M0 6V44M-22 26H22" fill="none" stroke="#00ff88" stroke-opacity=".55" stroke-width="3"/>
+<g fill="#06291c" stroke="#00ff88" stroke-width="5"><circle cx="-24" cy="-48" r="17"/><circle cx="24" cy="-48" r="17"/></g>
+<g fill="#00f5ff"><circle cx="-24" cy="-52" r="7"/><circle cx="24" cy="-52" r="7"/></g>
+</g>
+
+<rect width="640" height="480" fill="url(#scan)"/>
+</svg>
