@@ -1,6 +1,6 @@
 # SPEC 14 — Registro y autenticación con correo
 
-> **Status:** aprobado
+> **Status:** implementado
 > **Depends on:** SPEC 04, SPEC 06
 > **Date:** 2026-12-12
 > **Objective:** Sustituir el login simulado de `/auth` por registro y sesión reales con Supabase Auth, y vincular cada puntuación guardada a la cuenta que la consiguió.
