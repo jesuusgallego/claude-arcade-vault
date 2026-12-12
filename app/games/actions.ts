@@ -6,36 +6,49 @@ import { getGame } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 
 export type SaveScoreResult =
-  { ok: true } | { ok: false; error: "invalid" | "unavailable" };
+  | { ok: true }
+  | { ok: false; error: "invalid" | "unauthenticated" | "unavailable" };
 
 const MAX_SCORE = 10_000_000;
 
 /**
- * Guarda una puntuación en Supabase e invalida los rankings cacheados.
- * La tabla repite estas reglas con CHECK y FK: doble barrera.
+ * Guarda la puntuación del usuario con sesión e invalida los rankings cacheados.
+ * El nombre y `user_id` salen de la sesión, nunca del navegador. La tabla repite
+ * estas reglas con CHECK, FK y RLS: doble barrera.
  */
 export async function saveScoreAction(input: {
   gameId: string;
-  name: string;
   score: number;
 }): Promise<SaveScoreResult> {
-  const name =
-    typeof input.name === "string" ? input.name.trim().toUpperCase() : "";
   const { score, gameId } = input;
-
-  const validName = name.length >= 1 && name.length <= 10;
   const validScore =
     Number.isInteger(score) && score >= 0 && score <= MAX_SCORE;
 
-  if (!validName || !validScore || !(await getGame(gameId))) {
+  if (!validScore || !(await getGame(gameId))) {
     return { ok: false, error: "invalid" };
   }
 
   try {
     const supabase = await createClient();
-    const { error } = await supabase
-      .from("scores")
-      .insert({ game_id: gameId, player_name: name, score, user_id: null });
+    const { data: auth } = await supabase.auth.getClaims();
+    const userId = auth?.claims.sub;
+    if (!userId) return { ok: false, error: "unauthenticated" };
+
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("username")
+      .eq("id", userId)
+      .maybeSingle();
+
+    if (profileError) throw new Error(profileError.message);
+    if (!profile) return { ok: false, error: "unauthenticated" };
+
+    const { error } = await supabase.from("scores").insert({
+      game_id: gameId,
+      player_name: profile.username,
+      score,
+      user_id: userId,
+    });
 
     if (error) {
       console.error("[saveScoreAction]", error.message);

@@ -1,0 +1,184 @@
+"use server";
+
+import {
+  isValidEmail,
+  isValidPassword,
+  isValidUsername,
+  normalizeUsername,
+} from "@/lib/auth/validation";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+
+export type AuthResult =
+  | { ok: true }
+  | {
+      ok: false;
+      error:
+        | "invalid" // datos que no pasan la validación
+        | "username_taken"
+        | "bad_credentials"
+        | "unconfirmed"
+        | "rate_limited"
+        | "unavailable";
+    };
+
+type AuthFailure = Extract<AuthResult, { ok: false }>["error"];
+
+function fail(error: AuthFailure): AuthResult {
+  return { ok: false, error };
+}
+
+/** Traduce los errores de Supabase Auth. Solo registra el código, sin datos. */
+function fromAuthError(
+  action: string,
+  error: { code?: string; status?: number },
+): AuthResult {
+  if (error.status === 429) return fail("rate_limited");
+
+  switch (error.code) {
+    case "invalid_credentials":
+      return fail("bad_credentials");
+    case "email_not_confirmed":
+      return fail("unconfirmed");
+    case "email_address_invalid":
+    case "validation_failed":
+    case "weak_password":
+      return fail("invalid");
+    default:
+      console.error(`[${action}]`, error.status, error.code);
+      return fail("unavailable");
+  }
+}
+
+async function isUsernameTaken(username: string): Promise<boolean> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("username", username)
+    .maybeSingle();
+
+  if (error) throw new Error(error.message);
+  return data !== null;
+}
+
+/**
+ * Correo de la cuenta identificada por `identifier` (con '@' es un correo; sin
+ * '@', un usuario), o `null` si el usuario no existe.
+ *
+ * El resultado nunca se devuelve al navegador.
+ */
+async function resolveEmail(identifier: string): Promise<string | null> {
+  if (identifier.includes("@")) return identifier;
+
+  const admin = createAdminClient();
+  const { data: profile, error: profileError } = await admin
+    .from("profiles")
+    .select("id")
+    .eq("username", normalizeUsername(identifier))
+    .maybeSingle();
+
+  if (profileError) throw new Error(profileError.message);
+  if (!profile) return null;
+
+  const { data, error } = await admin.auth.admin.getUserById(profile.id);
+  if (error) throw new Error(error.message);
+  return data.user.email ?? null;
+}
+
+export async function signUpAction(input: {
+  username: string;
+  email: string;
+  password: string;
+}): Promise<AuthResult> {
+  const username =
+    typeof input.username === "string" ? normalizeUsername(input.username) : "";
+  const email = typeof input.email === "string" ? input.email.trim() : "";
+  const password = typeof input.password === "string" ? input.password : "";
+
+  if (
+    !isValidUsername(username) ||
+    !isValidEmail(email) ||
+    !isValidPassword(password)
+  ) {
+    return fail("invalid");
+  }
+
+  try {
+    if (await isUsernameTaken(username)) return fail("username_taken");
+
+    const supabase = await createClient();
+    // Con un correo ya registrado, Supabase responde como si fuera nuevo.
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { data: { username } },
+    });
+
+    if (error) {
+      // El fallo del trigger llega genérico: puede que otro registro haya
+      // ocupado el usuario entre la comprobación y el alta.
+      if (await isUsernameTaken(username)) return fail("username_taken");
+      return fromAuthError("signUpAction", error);
+    }
+  } catch (err) {
+    console.error("[signUpAction]", err);
+    return fail("unavailable");
+  }
+
+  return { ok: true };
+}
+
+export async function signInAction(input: {
+  identifier: string;
+  password: string;
+}): Promise<AuthResult> {
+  const identifier =
+    typeof input.identifier === "string" ? input.identifier.trim() : "";
+  const password = typeof input.password === "string" ? input.password : "";
+
+  if (!identifier || !password) return fail("invalid");
+
+  try {
+    const email = await resolveEmail(identifier);
+    if (!email) return fail("bad_credentials");
+
+    const supabase = await createClient();
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+
+    if (error) return fromAuthError("signInAction", error);
+  } catch (err) {
+    console.error("[signInAction]", err);
+    return fail("unavailable");
+  }
+
+  return { ok: true };
+}
+
+export async function resendConfirmationAction(input: {
+  identifier: string;
+}): Promise<AuthResult> {
+  const identifier =
+    typeof input.identifier === "string" ? input.identifier.trim() : "";
+
+  if (!identifier) return fail("invalid");
+
+  try {
+    const email = await resolveEmail(identifier);
+    // Un usuario inexistente responde igual que uno real.
+    if (!email) return { ok: true };
+
+    const supabase = await createClient();
+    const { error } = await supabase.auth.resend({ type: "signup", email });
+
+    if (error) return fromAuthError("resendConfirmationAction", error);
+  } catch (err) {
+    console.error("[resendConfirmationAction]", err);
+    return fail("unavailable");
+  }
+
+  return { ok: true };
+}

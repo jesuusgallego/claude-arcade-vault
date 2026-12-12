@@ -2,25 +2,48 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useUser } from "@/app/context/UserContext";
 
 export default function Nav() {
   const [open, setOpen] = useState(false);
+  // Ruta en la que se abrió el menú de usuario: al navegar queda cerrado solo.
+  const [menuPath, setMenuPath] = useState<string | null>(null);
+  const userRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
-  const { user, signOut } = useUser();
+  const { user, loading, signOut } = useUser();
 
   const isLibrary = pathname.startsWith("/games");
   const isHall = pathname === "/hall-of-fame";
   const isAbout = pathname === "/about";
+  const menuOpen = menuPath === pathname;
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    function onPointerDown(e: PointerEvent) {
+      if (!userRef.current?.contains(e.target as Node)) setMenuPath(null);
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setMenuPath(null);
+    }
+
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
 
   function close() {
     setOpen(false);
   }
 
   function handleSignOut() {
-    signOut();
+    setMenuPath(null);
     close();
+    void signOut();
   }
 
   return (
@@ -52,10 +75,35 @@ export default function Nav() {
           <span>CRÉDITOS · 03</span>
         </div>
 
-        {user ? (
-          <button className="btn ghost auth-btn" onClick={handleSignOut}>
-            {user} ▾
-          </button>
+        {loading ? (
+          <span
+            className="btn ghost auth-btn auth-btn-loading"
+            role="status"
+            aria-label="Cargando sesión"
+          >
+            ···
+          </span>
+        ) : user ? (
+          <div className="av-user" ref={userRef}>
+            <button
+              type="button"
+              className="btn ghost auth-btn"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuPath(menuOpen ? null : pathname)}
+            >
+              {user} ▾
+            </button>
+            {menuOpen && (
+              <div className="av-user-menu">
+                <Link href="/auth" onClick={() => setMenuPath(null)}>
+                  Mi cuenta
+                </Link>
+                <button type="button" onClick={handleSignOut}>
+                  Cerrar sesión
+                </button>
+              </div>
+            )}
+          </div>
         ) : (
           <Link href="/auth" className="btn auth-btn">
             Iniciar Sesión
@@ -106,6 +154,15 @@ export default function Nav() {
         >
           {user ? "Cuenta" : "Iniciar Sesión"}
         </Link>
+        {user && (
+          <button
+            type="button"
+            className="av-mobile-signout"
+            onClick={handleSignOut}
+          >
+            Cerrar sesión
+          </button>
+        )}
         <div style={{ flex: 1 }} />
         <div
           className="pixel"
