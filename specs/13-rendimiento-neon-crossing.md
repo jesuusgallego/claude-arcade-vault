@@ -1,6 +1,6 @@
 # SPEC 13 — Rendimiento de NEON CROSSING
 
-> **Status:** Aprobado
+> **Status:** implementado
 > **Depends on:** SPEC 12 (`specs/game-jam/frogger/01-neon-crossing.md`)
 > **Date:** 2026-12-12
 > **Objective:** Hacer que NEON CROSSING vaya a 60 FPS y responda sin retraso, sin cambiar su aspecto ni sus reglas, eliminando el coste de dibujo por frame de su motor y, si la medición lo confirma, el de las capas CSS compartidas.

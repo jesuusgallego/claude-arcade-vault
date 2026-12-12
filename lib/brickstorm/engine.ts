@@ -24,13 +24,13 @@ import {
   buildBricks,
   collideAABB,
   drawBall,
-  drawBricks,
   drawFlashes,
   drawPaddle,
   launchAt,
   levelSpeed,
   paddleBounce,
 } from "./entities";
+import { createSpriteCache } from "./sprites";
 
 export type BrickstormStats = {
   score: number;
@@ -71,6 +71,7 @@ export function createBrickstormEngine(
 ): BrickstormEngine {
   const ctx = canvas.getContext("2d")!;
   let skin = SKINS[initialSkin];
+  let sprites = createSpriteCache(skin);
 
   // ── Estado ────────────────────────────────────────────────────────────────
   const paddle: Paddle = {
@@ -274,10 +275,10 @@ export function createBrickstormEngine(
     ctx.strokeRect(half, half, W - skin.frameWidth, H - skin.frameWidth);
     ctx.restore();
 
-    drawBricks(ctx, bricks, skin);
-    drawFlashes(ctx, flashes, skin);
-    drawPaddle(ctx, paddle, skin);
-    drawBall(ctx, ball, skin);
+    ctx.drawImage(sprites.wall(bricks), 0, 0);
+    drawFlashes(ctx, flashes, skin, sprites);
+    drawPaddle(ctx, paddle, skin, sprites);
+    drawBall(ctx, ball, skin, sprites);
   }
 
   // ── Bucle ─────────────────────────────────────────────────────────────────
@@ -334,6 +335,7 @@ export function createBrickstormEngine(
     },
     setSkin(id) {
       skin = SKINS[id];
+      sprites = createSpriteCache(skin);
       draw(); // repinta aunque esté en pausa; no toca el estado de la partida
     },
     destroy() {
