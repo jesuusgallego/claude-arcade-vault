@@ -117,16 +117,52 @@ Orden de dibujo por frame (el mismo que hoy):
 
 ## Mediciones
 
-Se rellena al implementar.
+Método: build de producción (`next start`), Chrome 158 con ventana visible automatizado con Playwright, GPU AMD Radeon integrada, pantalla de 60 Hz, viewport 1536×674 y escala 1,25. CPU 4× aplicada por CDP (`Emulation.setCPUThrottlingRate`). Cada fila son 10 s de partida moviendo la rana a izquierda y derecha en la salida. Los FPS salen de los intervalos entre `requestAnimationFrame`; `draw()` es el tiempo de CPU del callback del bucle (`update` + `draw`), medido desde fuera sin tocar el código, y no incluye el rasterizado posterior. La latencia va desde `keydown` hasta el frame siguiente al que dibuja el salto.
 
-| Skin    | CPU | FPS antes | FPS después | Frames > 20 ms antes / después | `draw()` antes / después |
-| ------- | --- | --------- | ----------- | ------------------------------ | ------------------------ |
-| classic | 1×  |           |             |                                |                          |
-| classic | 4×  |           |             |                                |                          |
-| neon    | 1×  |           |             |                                |                          |
-| neon    | 4×  |           |             |                                |                          |
-| retro   | 1×  |           |             |                                |                          |
-| retro   | 4×  |           |             |                                |                          |
+| Skin    | CPU | FPS antes | FPS después | Frames > 20 ms antes / después | `draw()` antes / después | Latencia media (máx.) antes / después |
+| ------- | --- | --------- | ----------- | ------------------------------ | ------------------------ | ------------------------------------- |
+| classic | 1×  | 40,9      | 59,5        | 89,8 % / 1,4 %                 | 0,7 ms / 0,5 ms          | 38 ms (55) / 26 ms (48)               |
+| classic | 4×  | 41,8      | 59,9        | 84,4 % / 5,8 %                 | 5,0 ms / 2,4 ms          | 46 ms (80) / 28 ms (43)               |
+| neon    | 1×  | 28,7      | 60,0        | 100 % / 0,7 %                  | 0,7 ms / 0,5 ms          | 53 ms (74) / 26 ms (35)               |
+| neon    | 4×  | 28,9      | 59,8        | 100 % / 4,8 %                  | 4,9 ms / 2,4 ms          | 55 ms (73) / 31 ms (49)               |
+| retro   | 1×  | 60,0      | 60,0        | 0,6 % / 0,3 %                  | 0,6 ms / 0,4 ms          | 27 ms (35) / 26 ms (34)               |
+| retro   | 4×  | 59,8      | 59,8        | 8,2 % / 5,2 %                  | 4,3 ms / 2,4 ms          | 34 ms (47) / 29 ms (44)               |
+
+### Resultado final (paso 7)
+
+Los valores «después» son la media de tres rondas; la latencia máxima es la peor de las tres.
+
+**Criterio no cumplido: frames de más de 20 ms con CPU 4×.** `classic` queda en 4,1 / 6,5 / 6,9 % y `neon` en 5,5 / 5,7 / 3,3 %, frente a un límite del 5 %.
+
+- En una tanda de control posterior (cuatro rondas), `/about` sin juego dio 0,4–1,2 % y el juego 7–12 %, así que la cifra cambia bastante entre tandas.
+- Desactivar los dos `mix-blend-mode` y el `backdrop-filter` no lo mejora de forma consistente (`neon` 9,8 → 9,3 %; `classic` 10,4 → 9,2 %), por lo que no se cambian.
+- `retro`, sin glow, da lo mismo que las otras skins. Con FPS medios de 59,5 o más casi no se pierden frames: parece ser sobre todo variación de intervalos alrededor del umbral. La causa exacta no está identificada; si se quiere bajar, va en otra spec.
+
+Otras notas:
+
+- `shadowBlur` solo se asigna al generar un sprite por primera vez y al regenerar la capa de metas cuando cambia, no en cada frame.
+- En `retro` desaparece una línea fina que se veía entre las piezas de los troncos en posiciones de medio píxel. No se redondean las posiciones.
+- El comportamiento se comprobó con un banco de pruebas que ejecuta las mismas jugadas en el motor anterior y en el nuevo, hasta llenar las cinco metas y llegar al game over: las estadísticas coinciden.
+
+### Coste de cada efecto CSS (paso 2)
+
+`neon` con CPU 4×, dos rondas de unos 7 s por configuración. «GPU» es la suma de los eventos `GPUTask` de la traza dividida entre los frames. «Sin glow» anula `shadowBlur` en caliente para simular el juego ya con sprites. Cada celda muestra ronda 1 / ronda 2.
+
+| Desactivado                | Con glow: FPS | Con glow: GPU (ms) | Sin glow: FPS | Sin glow: GPU (ms) | Sin glow: frames > 20 ms |
+| -------------------------- | ------------- | ------------------ | ------------- | ------------------ | ------------------------ |
+| Nada                       | 28,1 / 22,1   | 33,0 / 42,2        | 55,9 / 47,8   | 4,0 / 4,3          | 22,2 % / 44,8 %          |
+| Animación `.av-bg::before` | 40,2 / 30,0   | 19,2 / 25,8        | 59,2 / 59,6   | 1,6 / 1,2          | 12,7 % / 8,8 %           |
+| Blend `.av-bg::after`      | 29,9 / 27,4   | 31,3 / 33,8        | 58,1 / 57,1   | 3,9 / 4,0          | 16,1 % / 13,3 %          |
+| Blend `.crt-screen::after` | 29,0 / 25,2   | 27,4 / 31,2        | 58,9 / 59,8   | 3,9 / 3,3          | 14,0 % / 6,3 %           |
+| `backdrop-filter` del Nav  | 26,8 / 21,2   | 34,5 / 44,5        | 53,0 / 59,1   | 4,0 / 3,6          | 27,2 % / 10,5 %          |
+| Los cuatro                 | 29,9 / 28,8   | 26,0 / 26,9        | 60,1 / 59,9   | 1,2 / 1,1          | 12,3 % / 6,6 %           |
+
+Conclusión para el paso 6:
+
+- **Se cambia** la animación de `.av-bg::before`: sin glow recupera entre 2,4 y 3,2 ms de GPU por frame.
+- **No se cambian** los dos `mix-blend-mode` ni el `backdrop-filter`: sin glow recuperan menos de 1 ms (como mucho 1,0 ms en una ronda de `.crt-screen::after`). Se revisan solo si la medición final no cumple la meta.
+- El `shadowBlur` del canvas es la causa principal: al anularlo, la GPU pasa de 33–42 ms a unos 4 ms por frame.
+- Las cifras con glow varían bastante entre rondas, así que solo valen como orientación.
 
 ---
 
@@ -134,27 +170,27 @@ Se rellena al implementar.
 
 Base:
 
-- [ ] `npx tsc --noEmit`, `npm run lint` y `npm run build` terminan sin errores.
-- [ ] La tabla «Mediciones» está rellena con los valores de antes y después.
+- [x] `npx tsc --noEmit`, `npm run lint` y `npm run build` terminan sin errores.
+- [x] La tabla «Mediciones» está rellena con los valores de antes y después.
 
 Rendimiento (build de producción, Chrome, grabación de 10 s jugando en `classic` y `neon`):
 
-- [ ] Con CPU 4×, los FPS medios son 58 o más.
+- [x] Con CPU 4×, los FPS medios son 58 o más.
 - [ ] Con CPU 4×, como mucho el 5 % de los frames pasan de 20 ms.
-- [ ] Sin simulación, `draw()` tarda menos de 4 ms de media.
-- [ ] Con CPU 4×, desde que se pulsa una tecla hasta el frame que muestra el salto pasan menos de 50 ms.
-- [ ] En el bucle de juego no se asigna `shadowBlur` mayor que 0, salvo en la animación de muerte.
+- [x] Sin simulación, `draw()` tarda menos de 4 ms de media.
+- [x] Con CPU 4×, desde que se pulsa una tecla hasta el frame que muestra el salto pasan menos de 50 ms.
+- [x] En el bucle de juego no se asigna `shadowBlur` mayor que 0, salvo en la animación de muerte.
 
 Aspecto y comportamiento:
 
-- [ ] En las tres skins, las capturas antes y después no muestran diferencias visibles en glow, colores, formas ni orden de las capas.
-- [ ] Las plataformas siguen parpadeando antes de hundirse y quedan como sombra al hundirse.
-- [ ] La rana estira las patas al saltar y mira hacia la dirección del último salto.
-- [ ] Las metas ocupadas muestran la rana y se vacían al completar la ronda.
-- [ ] Cambiar de skin en plena partida, en pausa o tras el game over repinta al momento, sin restos de la skin anterior.
-- [ ] «JUGAR DE NUEVO» empieza con las metas vacías.
-- [ ] Puntuación, vidas, nivel, tiempo y colisiones funcionan como antes.
-- [ ] Si se cambia el CSS, `/`, `/games`, `/hall-of-fame` y los otros juegos se ven igual que antes.
+- [x] En las tres skins, las capturas antes y después no muestran diferencias visibles en glow, colores, formas ni orden de las capas.
+- [x] Las plataformas siguen parpadeando antes de hundirse y quedan como sombra al hundirse.
+- [x] La rana estira las patas al saltar y mira hacia la dirección del último salto.
+- [x] Las metas ocupadas muestran la rana y se vacían al completar la ronda.
+- [x] Cambiar de skin en plena partida, en pausa o tras el game over repinta al momento, sin restos de la skin anterior.
+- [x] «JUGAR DE NUEVO» empieza con las metas vacías.
+- [x] Puntuación, vidas, nivel, tiempo y colisiones funcionan como antes.
+- [x] Si se cambia el CSS, `/`, `/games`, `/hall-of-fame` y los otros juegos se ven igual que antes.
 
 ---
 
