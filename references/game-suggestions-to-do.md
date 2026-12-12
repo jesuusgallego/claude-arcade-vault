@@ -4,31 +4,31 @@ Registro de las propuestas del agente `game-planner` (`.claude/agents/game-plann
 
 ## Resumen
 
-| id              | Título        | Categoría | Color   | Estado    |
-| --------------- | ------------- | --------- | ------- | --------- |
-| `fusion`        | FUSION        | PUZZLE    | magenta | Propuesta |
-| `neon-swarm`    | NEON SWARM    | SHOOTER   | green   | Propuesta |
-| `chroma-link`   | CHROMA LINK   | PUZZLE    | yellow  | Propuesta |
-| `flux-line`     | FLUX LINE     | PUZZLE    | green   | Propuesta |
-| `orb-cascade`   | ORB CASCADE   | PUZZLE    | magenta | Propuesta |
-| `prism-path`    | PRISM PATH    | PUZZLE    | yellow  | Propuesta |
-| `grid-sweep`    | GRID SWEEP    | PUZZLE    | cyan    | Propuesta |
-| `echo-nodes`    | ECHO NODES    | PUZZLE    | green   | Propuesta |
-| `voltwing`      | VOLTWING      | SHOOTER   | cyan    | Propuesta |
-| `grid-riot`     | GRID RIOT     | SHOOTER   | magenta | Propuesta |
-| `skyguard`      | SKYGUARD      | SHOOTER   | yellow  | Propuesta |
-| `vortex-rim`    | VORTEX RIM    | SHOOTER   | yellow  | Propuesta |
-| `spore-crawl`   | SPORE CRAWL   | SHOOTER   | magenta | Propuesta |
-| `pulse-maze`    | PULSE MAZE    | ARCADE    | yellow  | Propuesta |
-| `neon-crossing` | NEON CROSSING | ARCADE    | cyan    | Propuesta |
-| `orbit-hop`     | ORBIT HOP     | ARCADE    | magenta | Propuesta |
-| `shard-rain`    | SHARD RAIN    | ARCADE    | cyan    | Propuesta |
-| `hex-collapse`  | HEX COLLAPSE  | ARCADE    | yellow  | Propuesta |
-| `touchdown`     | TOUCHDOWN     | ARCADE    | cyan    | Propuesta |
-| `neon-volley`   | NEON VOLLEY   | ARCADE    | yellow  | Propuesta |
-| `dash-line`     | DASH LINE     | ARCADE    | green   | Propuesta |
-| `orbit-golf`    | ORBIT GOLF    | ARCADE    | cyan    | Propuesta |
-| `tilt-zone`     | TILT ZONE     | ARCADE    | magenta | Propuesta |
+| id              | Título        | Categoría | Color   | Estado       |
+| --------------- | ------------- | --------- | ------- | ------------ |
+| `fusion`        | FUSION        | PUZZLE    | magenta | Propuesta    |
+| `neon-swarm`    | NEON SWARM    | SHOOTER   | green   | Propuesta    |
+| `chroma-link`   | CHROMA LINK   | PUZZLE    | yellow  | Propuesta    |
+| `flux-line`     | FLUX LINE     | PUZZLE    | green   | Propuesta    |
+| `orb-cascade`   | ORB CASCADE   | PUZZLE    | magenta | Propuesta    |
+| `prism-path`    | PRISM PATH    | PUZZLE    | yellow  | Propuesta    |
+| `grid-sweep`    | GRID SWEEP    | PUZZLE    | cyan    | Propuesta    |
+| `echo-nodes`    | ECHO NODES    | PUZZLE    | green   | Propuesta    |
+| `voltwing`      | VOLTWING      | SHOOTER   | cyan    | Propuesta    |
+| `grid-riot`     | GRID RIOT     | SHOOTER   | magenta | Propuesta    |
+| `skyguard`      | SKYGUARD      | SHOOTER   | yellow  | Propuesta    |
+| `vortex-rim`    | VORTEX RIM    | SHOOTER   | yellow  | Propuesta    |
+| `spore-crawl`   | SPORE CRAWL   | SHOOTER   | magenta | Propuesta    |
+| `pulse-maze`    | PULSE MAZE    | ARCADE    | yellow  | Propuesta    |
+| `neon-crossing` | NEON CROSSING | ARCADE    | cyan    | Implementada |
+| `orbit-hop`     | ORBIT HOP     | ARCADE    | magenta | Propuesta    |
+| `shard-rain`    | SHARD RAIN    | ARCADE    | cyan    | Propuesta    |
+| `hex-collapse`  | HEX COLLAPSE  | ARCADE    | yellow  | Propuesta    |
+| `touchdown`     | TOUCHDOWN     | ARCADE    | cyan    | Propuesta    |
+| `neon-volley`   | NEON VOLLEY   | ARCADE    | yellow  | Propuesta    |
+| `dash-line`     | DASH LINE     | ARCADE    | green   | Propuesta    |
+| `orbit-golf`    | ORBIT GOLF    | ARCADE    | cyan    | Propuesta    |
+| `tilt-zone`     | TILT ZONE     | ARCADE    | magenta | Propuesta    |
 
 ## Fichas
 
@@ -163,7 +163,7 @@ Registro de las propuestas del agente `game-planner` (`.claude/agents/game-plann
 - **Fecha:** 2026-12-08
 - **Categoría / color:** ARCADE · cyan
 - **Origen:** Diseño propio
-- **Estado:** Propuesta
+- **Estado:** Implementada
 - **Resumen:** Cruza carriles de tráfico de luz y un canal de plataformas móviles hasta ocupar 5 metas.
 - **Notas:** Complejidad media. Color cambiado a cyan para no coincidir con SNAKE.
 

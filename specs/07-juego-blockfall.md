@@ -1,6 +1,6 @@
 # SPEC 07 — Juego BLOCKFALL jugable con leaderboard
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 05, SPEC 06
 > **Date:** 2026-12-08
 > **Objective:** Portar el juego de bloques que caen de `references/started-games/03-tetris/` como motor TypeScript en canvas dentro de `/games/blockfall/play`, con su fila en el catálogo de Supabase y su ranking real en la ficha y el Salón, extrayendo antes el marco común `GameShell` y la action compartida.
