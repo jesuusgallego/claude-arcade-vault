@@ -26,6 +26,7 @@ import {
   type Paint,
   type Skin,
 } from "./constants";
+import type { Sprite, SpriteCache } from "./sprites";
 
 export type Dir = "up" | "down" | "left" | "right";
 export type Frog = { x: number; row: number }; // x en celdas, puede ser fraccionaria en el canal
@@ -201,26 +202,13 @@ function setGlow(
   ctx.shadowBlur = blur;
 }
 
-/** Fondo: canal, mediana, carretera y salida. `time` anima los reflejos. */
-export function drawBoard(
-  ctx: CanvasRenderingContext2D,
-  skin: Skin,
-  time: number,
-): void {
+/** Fondo estático: canal, mediana, carretera y salida, sin los reflejos. */
+export function drawBoard(ctx: CanvasRenderingContext2D, skin: Skin): void {
   ctx.save();
 
   // Canal (incluye la fila de metas; el muro se pinta encima).
   ctx.fillStyle = skin.water;
   ctx.fillRect(0, 0, W, MEDIAN_ROW * CELL);
-
-  ctx.fillStyle = skin.waterLine;
-  for (const row of RIVER_ROWS) {
-    for (let i = 0; i < 5; i++) {
-      const x = (i * 173 + row * 97 + time * 12) % W;
-      const y = row * CELL + 8 + ((i * 29 + row * 11) % 34);
-      ctx.fillRect(Math.round(x), y, 22, skin.line);
-    }
-  }
 
   // Carretera y sus líneas discontinuas.
   ctx.fillStyle = skin.road;
@@ -248,11 +236,30 @@ export function drawBoard(
   ctx.restore();
 }
 
+/** Reflejos del canal, lo único del fondo que se mueve; `time` los desplaza. */
+export function drawReflections(
+  ctx: CanvasRenderingContext2D,
+  skin: Skin,
+  time: number,
+): void {
+  ctx.save();
+  ctx.fillStyle = skin.waterLine;
+  for (const row of RIVER_ROWS) {
+    for (let i = 0; i < 5; i++) {
+      const x = (i * 173 + row * 97 + time * 12) % W;
+      const y = row * CELL + 8 + ((i * 29 + row * 11) % 34);
+      ctx.fillRect(Math.round(x), y, 22, skin.line);
+    }
+  }
+  ctx.restore();
+}
+
 /** Muro de la fila superior, huecos de meta y ranas que ya los ocupan. */
 export function drawGoals(
   ctx: CanvasRenderingContext2D,
   goals: readonly boolean[],
   skin: Skin,
+  frog: Sprite, // con las patas recogidas
 ): void {
   ctx.save();
   const y = GOAL_ROW * CELL;
@@ -264,7 +271,7 @@ export function drawGoals(
   GOAL_COLS.forEach((col, i) => {
     drawDock(ctx, skin, col * CELL, y, !goals[i]);
     if (goals[i]) {
-      drawFrog(ctx, col + (GOAL_WIDTH - 1) / 2, GOAL_ROW, "down", 0, skin);
+      stampFrog(ctx, col + (GOAL_WIDTH - 1) / 2, GOAL_ROW, "down", frog);
     }
   });
 
@@ -336,7 +343,7 @@ function drawDock(
   ctx.shadowBlur = 0;
 }
 
-function drawLog(
+export function drawLog(
   ctx: CanvasRenderingContext2D,
   skin: Skin,
   x: number,
@@ -355,19 +362,32 @@ function drawLog(
   }
 }
 
-function drawDiver(
+/** Aspecto de una plataforma: entera, apagada al parpadear o hundida. */
+export type DiverLook = "solid" | "dim" | "hidden";
+
+const DIVER_ALPHA: Record<DiverLook, number> = {
+  solid: 1,
+  dim: 0.35,
+  hidden: 0.15,
+};
+
+function diverLook(state: DiveState, time: number): DiverLook {
+  if (state === "hidden") return "hidden";
+  const blinkOff = state === "warning" && Math.floor(time * 10) % 2 === 0;
+  return blinkOff ? "dim" : "solid";
+}
+
+export function drawDiver(
   ctx: CanvasRenderingContext2D,
   skin: Skin,
   x: number,
   y: number,
   width: number,
-  state: DiveState,
-  time: number,
+  look: DiverLook,
 ): void {
-  const hidden = state === "hidden";
-  const blinkOff = state === "warning" && Math.floor(time * 10) % 2 === 0;
+  const hidden = look === "hidden";
   // Hundida solo queda una sombra, sin relleno ni glow.
-  ctx.globalAlpha = hidden ? 0.15 : blinkOff ? 0.35 : 1;
+  ctx.globalAlpha = DIVER_ALPHA[look];
   setGlow(ctx, skin.diver.edge, hidden ? 0 : skin.glowSupport);
   const paint = hidden
     ? { fill: "transparent", edge: skin.diver.edge }
@@ -392,7 +412,7 @@ function drawDiver(
 }
 
 /** Vehículo dibujado mirando a la derecha; se voltea si circula a la izquierda. */
-function drawVehicle(
+export function drawVehicle(
   ctx: CanvasRenderingContext2D,
   skin: Skin,
   lane: LaneDef,
@@ -442,22 +462,22 @@ export function drawLanes(
   ctx: CanvasRenderingContext2D,
   distance: number,
   time: number,
-  skin: Skin,
+  sprites: SpriteCache,
 ): void {
-  ctx.save();
-  ctx.lineWidth = skin.line;
   for (const lane of LANES) {
     const y = lane.row * CELL;
     for (const e of laneEntities(lane, distance, time)) {
       const x = e.x * CELL;
       if (x >= W || x + lane.width * CELL <= 0) continue;
-      if (lane.kind === "log") drawLog(ctx, skin, x, y, lane.width);
-      else if (lane.kind === "diver") {
-        drawDiver(ctx, skin, x, y, lane.width, e.dive, time);
-      } else drawVehicle(ctx, skin, lane, x, y);
+      const { canvas, pad } =
+        lane.kind === "log"
+          ? sprites.log(lane.width)
+          : lane.kind === "diver"
+            ? sprites.diver(lane.width, diverLook(e.dive, time))
+            : sprites.vehicle(lane);
+      ctx.drawImage(canvas, x - pad, y - pad);
     }
   }
-  ctx.restore();
 }
 
 const FACING_ANGLE: Record<Dir, number> = {
@@ -466,6 +486,24 @@ const FACING_ANGLE: Record<Dir, number> = {
   down: Math.PI,
   left: -Math.PI / 2,
 };
+
+/** Pasos en los que se cuantiza el estiramiento de las patas en su sprite. */
+export const FROG_EXTEND_STEPS = 8;
+
+/** Copia el sprite de la rana, que mira arriba, girado hacia `facing`. */
+export function stampFrog(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  row: number,
+  facing: Dir,
+  { canvas }: Sprite,
+): void {
+  ctx.save();
+  ctx.translate((x + 0.5) * CELL, (row + 0.5) * CELL);
+  ctx.rotate(FACING_ANGLE[facing]);
+  ctx.drawImage(canvas, -canvas.width / 2, -canvas.height / 2);
+  ctx.restore();
+}
 
 /**
  * Rana robot: cuerpo anguloso, dos ópticas y cuatro patas articuladas.

@@ -32,7 +32,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <UserProvider>
-          <div className="av-bg" aria-hidden="true" />
+          <div className="av-bg" aria-hidden="true">
+            <div className="av-floor" />
+          </div>
           <div className="av-noise" aria-hidden="true" />
           {/* usePathname se suspende en rutas con params desconocidos (cacheComponents). */}
           <Suspense fallback={null}>

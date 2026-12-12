@@ -21,19 +21,20 @@ import {
   type Dir,
   type Frog,
   type Jump,
-  drawBoard,
+  FROG_EXTEND_STEPS,
   drawDeath,
-  drawFrog,
-  drawGoals,
   drawLanes,
+  drawReflections,
   findSupport,
   goalIndexAt,
   hitsVehicle,
   isOutOfBoard,
   laneAt,
   speedFactor,
+  stampFrog,
   timeLimit,
 } from "./entities";
+import { createSpriteCache } from "./sprites";
 
 export type NeonCrossingStats = {
   score: number;
@@ -107,6 +108,7 @@ export function createNeonCrossingEngine(
   let gameOverFired = false;
   let lastEmitted: NeonCrossingStats | null = null;
   let skin: Skin = SKINS[initialSkin];
+  let sprites = createSpriteCache(skin);
 
   function emitStats() {
     const time = Math.max(0, Math.ceil(timeLeft));
@@ -276,9 +278,10 @@ export function createNeonCrossingEngine(
 
   // ── Draw ──────────────────────────────────────────────────────────────────
   function draw() {
-    drawBoard(ctx, skin, clock);
-    drawGoals(ctx, goals, skin);
-    drawLanes(ctx, distance, clock, skin);
+    ctx.drawImage(sprites.board, 0, 0);
+    drawReflections(ctx, skin, clock);
+    ctx.drawImage(sprites.goals(goals), 0, 0);
+    drawLanes(ctx, distance, clock, sprites);
 
     if (phase === "dying" || (phase === "gameover" && lives <= 0)) {
       const t = Math.min(1, dyingElapsed / DEATH_DURATION);
@@ -288,7 +291,8 @@ export function createNeonCrossingEngine(
     const extend = jump
       ? Math.sin(Math.PI * Math.min(1, jump.elapsed / JUMP_DURATION))
       : 0;
-    drawFrog(ctx, frog.x, frog.row, facing, extend, skin);
+    const sprite = sprites.frog(Math.round(extend * FROG_EXTEND_STEPS));
+    stampFrog(ctx, frog.x, frog.row, facing, sprite);
   }
 
   // ── Bucle ─────────────────────────────────────────────────────────────────
@@ -343,6 +347,7 @@ export function createNeonCrossingEngine(
     },
     setSkin(id) {
       skin = SKINS[id];
+      sprites = createSpriteCache(skin);
       draw(); // repinta también en pausa o tras el game over
     },
     end() {
