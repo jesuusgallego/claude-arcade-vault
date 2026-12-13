@@ -1,10 +1,10 @@
 ## Checklist de seguridad básico
 
-- [ ] RLS: Row Level Security habilitado en las tres tablas: `games`, `scores` y `profiles` (`supabase/migrations/`)
-- [ ] Minimum password length — mínimo 8 caracteres: `PASSWORD_MIN` (`lib/auth/validation.ts`), `minimum_password_length` (`supabase/config.jsonc`, solo local) y panel de Supabase
-- [ ] Leaked password protection — (el warning 4), en el panel de Supabase
-- [ ] Max signup rate — limitar signups por IP (anti-bot): `signUpAction` (`app/auth/actions.ts`), `auth.rate_limit.sign_in_sign_ups` (`supabase/config.jsonc`, solo local) y panel de Supabase
-- [ ] Headers de seguridad en `next.config.ts`
+- [x] RLS: Row Level Security habilitado en las tres tablas: `games`, `scores` y `profiles` (`supabase/migrations/`)
+- [x] Minimum password length — mínimo 8 caracteres: `PASSWORD_MIN` (`lib/auth/validation.ts`), `minimum_password_length` (`supabase/config.jsonc`, solo local) y panel de Supabase
+- [x] Leaked password protection — comprobada en la app contra HaveIBeenPwned (`lib/auth/leaked-password.ts`). La del panel requiere plan Pro, así que su warning queda como riesgo aceptado
+- [x] Max signup rate — limitar signups por IP (anti-bot): `createAuthClient` (`lib/supabase/auth-server.ts`) reenvía la IP, y en el panel: **sign-ups and sign-ins** `10` e **IP Address Forwarding** activado. 10 registros y 10 reenvíos cada 5 minutos; la entrada usa el límite de tokens (150). Ráfaga inicial de 30
+- [x] Headers de seguridad en `next.config.ts`
 
 Ej:
 
@@ -23,6 +23,8 @@ const nextConfig: NextConfig = {
 ```
 
 ## Por el lado de Supabase:
+
+Estado tras la spec 16: los dos warnings de `rls_auto_enable()` están resueltos (migración `revoke_rls_auto`). Solo queda `auth_leaked_password_protection`. La tabla es el informe anterior a la spec.
 
 | name                                               | title                                                 | level | facing   | categories   | description                                                                                                                                                                                                              | detail                                                                                                                                                                                                                               | remediation                                                                                                            | metadata                                                                                                 | cache_key                                                                  | observed_at              |
 | -------------------------------------------------- | ----------------------------------------------------- | ----- | -------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------ |

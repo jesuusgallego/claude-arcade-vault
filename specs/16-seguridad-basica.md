@@ -1,6 +1,6 @@
 # SPEC 16 — Medidas de seguridad básicas
 
-> **Status:** aprobado
+> **Status:** implementado
 > **Depends on:** SPEC 14, SPEC 15
 > **Date:** 2026-12-12
 > **Objective:** Aplicar el checklist de `references/security/security-checklist.md`: contraseñas más fuertes, límite de registros por IP, headers de seguridad y avisos de Supabase resueltos.
@@ -20,7 +20,7 @@ El registro real (SPEC 14 y 15) admite contraseñas de 6 caracteres, incluidas l
 - Comprobar que RLS está habilitado en `games`, `scores` y `profiles` (ya lo está en las migraciones).
 - Contraseña mínima de 8 caracteres en la app, en `supabase/config.jsonc` y en el panel.
 - Rechazo de contraseñas filtradas al registrarse, comprobadas en la app contra HaveIBeenPwned.
-- Límite de 10 registros e inicios de sesión por IP cada 5 minutos, reenviando la IP del jugador a Supabase en el registro, la entrada y el reenvío del correo.
+- Límite por IP, reenviando la IP del jugador a Supabase en el registro, la entrada y el reenvío del correo: 10 registros y 10 reenvíos cada 5 minutos (cupos separados), y para la entrada el límite de tokens de Supabase (150 cada 5 minutos). Los tres admiten una ráfaga inicial de 30.
 - Cinco headers de seguridad en todas las rutas.
 - Revocar `EXECUTE` de `public.rls_auto_enable()`.
 
@@ -160,7 +160,7 @@ Reglas de `createAuthClient`:
 - [ ] Con `api.pwnedpasswords.com` inaccesible, el registro funciona y queda un aviso en el log del servidor.
 - [ ] Una cuenta existente con contraseña de 6 o 7 caracteres sigue pudiendo entrar.
 - [ ] Una petición con `x-forwarded-for: 203.0.113.7` aparece con esa IP en los logs de Auth.
-- [ ] Superado el límite desde una IP, `/auth` muestra `Demasiados intentos`; desde otra IP se puede seguir entrando.
+- [ ] Superado el límite de registros desde una IP, `/auth` muestra `Demasiados intentos`; desde otra IP se puede seguir entrando.
 - [ ] Registro, confirmación por correo, entrada con usuario y con correo, reenvío, Google y GitHub siguen funcionando.
 - [ ] Las respuestas de `/`, `/games` y `/games/snake/play` incluyen los cinco headers con los valores de la tabla.
 - [ ] `get_advisors` (security) solo reporta `auth_leaked_password_protection`.
@@ -174,7 +174,8 @@ Reglas de `createAuthClient`:
 - **Sí:** comprobar contraseñas filtradas en la app. La protección de Supabase requiere plan Pro; su warning queda como riesgo aceptado.
 - **Sí:** si HaveIBeenPwned no responde, se deja registrar. **No:** bloquear los registros por una caída externa.
 - **Sí:** reenviar la IP con `Sb-Forwarded-For` y usar el límite nativo. **No:** limitador propio en Postgres ni CAPTCHA.
-- **Sí:** 10 intentos por IP cada 5 minutos, en registro, entrada y reenvío. El límite de Supabase es común a registros y entradas. **No:** dejar el valor por defecto de 30.
+- **Sí:** 10 registros y 10 reenvíos por IP cada 5 minutos, con el ajuste **sign-ups and sign-ins** (ráfaga inicial de 30). **No:** dejar el valor por defecto de 30.
+- **Sí:** la entrada con contraseña queda con el límite de tokens (150 cada 5 minutos, ráfaga de 30). Al implementarlo se midió que ese ajuste de 10 no la afecta (`/token` recuperó el cupo a 100 cada 5 minutos o más). **No:** bajar **token refreshes**, porque `proxy.ts` refresca las sesiones desde la IP del servidor y todos los jugadores compartirían ese cupo. **No:** limitador propio; si hace falta, irá en otra spec.
 - **Sí:** un cliente aparte para Auth con la secret key, que Supabase exige para reenviar la IP. **No:** cambiar `createClient()`, que consulta tablas y debe respetar la RLS.
 - **Sí:** el mínimo de 8 solo aplica a contraseñas nuevas.
 - **Sí:** revocar `EXECUTE`. **No:** borrar `rls_auto_enable()`, que protege las tablas futuras.
@@ -193,3 +194,4 @@ Reglas de `createAuthClient`:
 | Uso de la secret key en un cliente con sesión                                        | `server-only`, un único módulo y solo llamadas de Auth.                                     |
 | La base de datos y el panel son los reales: el mínimo de 8 afecta al código anterior | Hacer el paso 7 junto al código y fusionar la rama sin demora.                              |
 | Jugadores tras la misma IP (aula, oficina) comparten los 10 intentos                 | Aceptado; el valor se puede subir en el panel sin tocar código.                             |
+| Una IP puede probar contraseñas a unos 150 intentos cada 5 minutos                   | Aceptado; el mínimo de 8 y el rechazo de contraseñas filtradas reducen el riesgo.           |
