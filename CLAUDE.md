@@ -28,6 +28,7 @@ El detalle de cada uno está en su archivo, en `.claude/skills/<nombre>/SKILL.md
 | `game-jam`          | agente         | A partir de un tema, escribe specs de variantes en `specs/game-jam/<id>/`   |
 | `skin-designer`     | agente         | Completa las skins `classic`, `neon` y `retro` de un juego                  |
 | `mobile-porter`     | agente         | Revisa y corrige la vista móvil                                             |
+| `security-auditor`  | agente         | Audita y corrige la seguridad de la base de datos y de la app               |
 
 ## Comandos
 
