@@ -41,7 +41,7 @@ Rutas (App Router, `app/`):
 
 - `/` landing; `/games` biblioteca; `/games/[id]` ficha con top de puntuaciones; `/hall-of-fame` rankings; `/about` con formulario de contacto (`app/api/contact/route.ts`, Resend).
 - `/games/<id>/play`: juego real (ruta estática). `/games/[id]/play`: reproductor **simulado** (`GamePlayer.tsx`) para ids sin ruta propia.
-- `/auth`: registro y sesión con **Supabase Auth**: correo y contraseña (correo confirmado obligatorio; entrar con usuario o correo) o **Google / GitHub**. Acciones en `app/auth/actions.ts`, enlace del correo en `app/auth/confirm/route.ts`, vuelta del acceso social en `app/auth/callback/route.ts`, sesión en el cliente con `useUser()` (`app/context/UserContext.tsx`) y refresco de cookies en `proxy.ts`. Una cuenta social sin perfil elige usuario en `/auth`, y `components/UsernameGate.tsx` la redirige allí desde el resto de la web. Las apps OAuth se configuran en los dashboards (solo `localhost:3000`, spec 15).
+- `/auth`: registro y sesión con **Supabase Auth**: correo y contraseña (correo confirmado obligatorio; entrar con usuario o correo) o **Google / GitHub**. Acciones en `app/auth/actions.ts`, enlace del correo en `app/auth/confirm/route.ts`, vuelta del acceso social en `app/auth/callback/route.ts`, sesión en el cliente con `useUser()` (`app/context/UserContext.tsx`) y refresco de cookies en `proxy.ts`. Una cuenta social sin perfil elige usuario en `/auth`, y `components/UsernameGate.tsx` la redirige allí desde el resto de la web. Las apps OAuth se configuran en los dashboards (solo `localhost:3000`, spec 15). Contraseña de 8 caracteres como mínimo y rechazo de las filtradas (`lib/auth/leaked-password.ts`); límites por IP y headers de seguridad (`next.config.ts`) en la spec 16.
 
 `references/` (plantillas, juegos de partida, assets) es material de consulta, y `demos/` material del curso: nada de eso es código de la app.
 
@@ -62,7 +62,7 @@ Para añadir uno, usa `/add-game` y `/spec-impl-game`; como referencia de códig
 
 - Proyecto `ozewfehtzzkkktrfoxkk`, accesible por el MCP `supabase` (`.mcp.json`). Es la base de datos real.
 - Esquema (`games`, `scores`, `profiles`) en `supabase/migrations/` y `lib/supabase/database.types.ts` (generado). RLS: lectura pública; en `scores` solo inserta un usuario con sesión, con su `user_id` y su usuario como `player_name`; en `profiles` lo crea un trigger sobre `auth.users` (alta con correo) o el propio usuario con sesión, solo el suyo (acceso social); sin update ni delete. Las filas con `user_id` nulo son puntuaciones anónimas antiguas.
-- Clientes en `lib/supabase/`: `public.ts` (sin cookies, **el único apto dentro de `"use cache"`**), `server.ts` (Server Functions y Route Handlers), `client.ts` (navegador), `admin.ts` (secret key, **se salta la RLS**: solo para traducir usuario a correo).
+- Clientes en `lib/supabase/`: `public.ts` (sin cookies, **el único apto dentro de `"use cache"`**), `server.ts` (Server Functions y Route Handlers), `client.ts` (navegador), `admin.ts` (secret key, **se salta la RLS**: solo para traducir usuario a correo), `auth-server.ts` (secret key, **solo** `signUp`, `signInWithPassword` y `resend`, nunca tablas: reenvía la IP del jugador para el límite por IP).
 - Lecturas en `lib/data.ts`: la función interna con `"use cache"` lanza si hay error y la exportada devuelve vacío, para no cachear fallos. Mantén ese patrón.
 
 Variables de entorno: plantilla en `.env.template` (copiar a `.env.local`). Solo las de Supabase llevan `NEXT_PUBLIC_`.

@@ -4,7 +4,7 @@
  */
 
 export const USERNAME_MAX = 10;
-export const PASSWORD_MIN = 6; // igual que en Supabase
+export const PASSWORD_MIN = 8; // igual que en Supabase
 
 const EMAIL_MAX = 254;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

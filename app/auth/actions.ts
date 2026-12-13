@@ -1,5 +1,6 @@
 "use server";
 
+import { isLeakedPassword } from "@/lib/auth/leaked-password";
 import {
   isValidEmail,
   isValidPassword,
@@ -7,6 +8,7 @@ import {
   normalizeUsername,
 } from "@/lib/auth/validation";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createAuthClient } from "@/lib/supabase/auth-server";
 import { createClient } from "@/lib/supabase/server";
 
 export type AuthResult =
@@ -16,6 +18,7 @@ export type AuthResult =
       error:
         | "invalid" // datos que no pasan la validación
         | "username_taken"
+        | "leaked_password" // aparece en HaveIBeenPwned
         | "bad_credentials"
         | "unconfirmed"
         | "rate_limited"
@@ -106,8 +109,9 @@ export async function signUpAction(input: {
 
   try {
     if (await isUsernameTaken(username)) return fail("username_taken");
+    if (await isLeakedPassword(password)) return fail("leaked_password");
 
-    const supabase = await createClient();
+    const supabase = await createAuthClient();
     // Con un correo ya registrado, Supabase responde como si fuera nuevo.
     const { error } = await supabase.auth.signUp({
       email,
@@ -185,7 +189,7 @@ export async function signInAction(input: {
     const email = await resolveEmail(identifier);
     if (!email) return fail("bad_credentials");
 
-    const supabase = await createClient();
+    const supabase = await createAuthClient();
     const { error } = await supabase.auth.signInWithPassword({
       email,
       password,
@@ -213,7 +217,7 @@ export async function resendConfirmationAction(input: {
     // Un usuario inexistente responde igual que uno real.
     if (!email) return { ok: true };
 
-    const supabase = await createClient();
+    const supabase = await createAuthClient();
     const { error } = await supabase.auth.resend({ type: "signup", email });
 
     if (error) return fromAuthError("resendConfirmationAction", error);
