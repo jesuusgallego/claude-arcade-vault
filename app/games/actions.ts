@@ -20,7 +20,9 @@ export async function saveScoreAction(input: {
   gameId: string;
   score: number;
 }): Promise<SaveScoreResult> {
-  const { score, gameId } = input;
+  // Una Server Action admite cualquier cuerpo: `input` puede no llegar.
+  const score = input?.score;
+  const gameId = input?.gameId;
   const validScore =
     Number.isInteger(score) && score >= 0 && score <= MAX_SCORE;
 

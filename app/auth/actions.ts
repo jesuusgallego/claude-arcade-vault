@@ -94,10 +94,13 @@ export async function signUpAction(input: {
   email: string;
   password: string;
 }): Promise<AuthResult> {
+  // Una Server Action admite cualquier cuerpo: `input` puede no llegar.
   const username =
-    typeof input.username === "string" ? normalizeUsername(input.username) : "";
-  const email = typeof input.email === "string" ? input.email.trim() : "";
-  const password = typeof input.password === "string" ? input.password : "";
+    typeof input?.username === "string"
+      ? normalizeUsername(input.username)
+      : "";
+  const email = typeof input?.email === "string" ? input.email.trim() : "";
+  const password = typeof input?.password === "string" ? input.password : "";
 
   if (
     !isValidUsername(username) ||
@@ -138,7 +141,9 @@ export async function createProfileAction(input: {
   username: string;
 }): Promise<AuthResult> {
   const username =
-    typeof input.username === "string" ? normalizeUsername(input.username) : "";
+    typeof input?.username === "string"
+      ? normalizeUsername(input.username)
+      : "";
 
   if (!isValidUsername(username)) return fail("invalid");
 
@@ -180,8 +185,8 @@ export async function signInAction(input: {
   password: string;
 }): Promise<AuthResult> {
   const identifier =
-    typeof input.identifier === "string" ? input.identifier.trim() : "";
-  const password = typeof input.password === "string" ? input.password : "";
+    typeof input?.identifier === "string" ? input.identifier.trim() : "";
+  const password = typeof input?.password === "string" ? input.password : "";
 
   if (!identifier || !password) return fail("invalid");
 
@@ -208,7 +213,7 @@ export async function resendConfirmationAction(input: {
   identifier: string;
 }): Promise<AuthResult> {
   const identifier =
-    typeof input.identifier === "string" ? input.identifier.trim() : "";
+    typeof input?.identifier === "string" ? input.identifier.trim() : "";
 
   if (!identifier) return fail("invalid");
 

@@ -9,6 +9,10 @@ export const PASSWORD_MIN = 8; // igual que en Supabase
 const EMAIL_MAX = 254;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const RESERVED_USERNAME = "INVITADO";
+// Caracteres que no se ven (control, ancho cero, rellenos, espacios que no son
+// el normal): con ellos un usuario se haría pasar por otro en los rankings.
+const INVISIBLE_PATTERN =
+  /[\p{C}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}⠀]|(?! )\p{Zs}/u;
 
 export function normalizeUsername(value: string): string {
   return value.trim().toUpperCase();
@@ -23,6 +27,7 @@ export function isValidUsername(username: string): boolean {
     length >= 1 &&
     length <= USERNAME_MAX &&
     !username.includes("@") && // '@' distingue un correo de un usuario
+    !INVISIBLE_PATTERN.test(username) &&
     username !== RESERVED_USERNAME
   );
 }
@@ -42,6 +47,7 @@ export function suggestUsername(metadata: Record<string, unknown>): string {
     .replace(/([nN]̃)|\p{Mn}/gu, (_, enie?: string) => enie ?? "")
     .normalize("NFC")
     .replace(/[\s@]/g, "")
+    .replace(new RegExp(INVISIBLE_PATTERN, "gu"), "")
     .toUpperCase();
   const username = [...clean].slice(0, USERNAME_MAX).join("");
 

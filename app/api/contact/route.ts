@@ -1,5 +1,7 @@
 import { Resend } from "resend";
 
+import { isValidEmail } from "@/lib/auth/validation";
+
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")
@@ -21,11 +23,9 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  if (
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-    name.length > 80 ||
-    msg.length > 2000
-  ) {
+  // `isValidEmail` mira la longitud antes que el patrón: sin ese tope, un correo
+  // enorme bloquea el proceso durante segundos o horas.
+  if (!isValidEmail(email) || name.length > 80 || msg.length > 2000) {
     return Response.json(
       { error: "Datos de contacto no válidos." },
       { status: 400 },
@@ -47,7 +47,8 @@ export async function POST(request: Request) {
       from: "onboarding@resend.dev",
       to,
       replyTo: email,
-      subject: `[Arcade Vault] Mensaje de ${name}`,
+      // Sin saltos de línea ni otros caracteres de control en la cabecera.
+      subject: `[Arcade Vault] Mensaje de ${name.replace(/\p{Cc}+/gu, " ")}`,
       html: `
         <h2>Nuevo mensaje de contacto</h2>
         <p><strong>Nombre:</strong> ${escapeHtml(name)}</p>
