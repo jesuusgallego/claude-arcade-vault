@@ -2810,7 +2810,6 @@ a {
 
 .ticker {
   padding: 6px 0;
-  max-height: 360px;
   overflow: hidden;
 }
 .tick-row {
@@ -2939,6 +2938,26 @@ a {
 .top-row.top3 .tp-rk,
 .top-row.top3 .tp-s {
   color: var(--bronze);
+}
+
+.tp-g {
+  display: block;
+  margin-top: 5px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--ink-faint);
+}
+.tick-row.open > span,
+.top-row.open > .tp-rk,
+.top-row.open > span.tp-p {
+  color: var(--ink-faint);
+  text-shadow: none;
+}
+.top-row > .tp-claim {
+  grid-column: 2 / -1;
+  color: var(--yellow);
+  text-shadow: 0 0 6px rgba(245, 255, 0, 0.5);
 }
 
 .pricing-grid {

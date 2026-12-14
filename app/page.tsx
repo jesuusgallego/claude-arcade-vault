@@ -1,25 +1,16 @@
 import Link from "next/link";
-import { getGames } from "@/lib/data";
+import { getBestScores, getGames, getRecentScores } from "@/lib/data";
 import type { GameRow } from "@/lib/supabase/types";
 import RevealObserver from "./RevealObserver";
 
-const SCORES = [
-  { p: "NEONFOX", g: "Caída", s: 184220, t: "hace 2 min", c: "magenta" },
-  { p: "PX_KAI", g: "Glotón", s: 96400, t: "hace 5 min", c: "yellow" },
-  { p: "Z3R0COOL", g: "Invasores", s: 54190, t: "hace 8 min", c: "green" },
-  { p: "VAULT_07", g: "Rocas", s: 41200, t: "hace 12 min", c: "cyan" },
-  { p: "GLITCHA", g: "Bloque Buster", s: 28450, t: "hace 18 min", c: "cyan" },
-  { p: "ARKADYA", g: "Serpentina", s: 7820, t: "hace 24 min", c: "green" },
-  { p: "CYBER_LU", g: "Ranaria", s: 18900, t: "hace 31 min", c: "yellow" },
-];
+/** Filas de cada panel de actividad; las que faltan salen como puesto libre. */
+const BOARD_ROWS = 5;
 
-const TOP = [
-  { r: 1, p: "NEONFOX", s: 312840 },
-  { r: 2, p: "PX_KAI", s: 248110 },
-  { r: 3, p: "M00NRYU", s: 196720 },
-  { r: 4, p: "VAULT_07", s: 154300 },
-  { r: 5, p: "GLITCHA", s: 138900 },
-];
+const formatDay = new Intl.DateTimeFormat("es-ES", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
 
 function FloatingSilhouettes() {
   return (
@@ -216,7 +207,14 @@ function MiniCard({ game }: { game: GameRow }) {
 }
 
 export default async function HomePage() {
-  const games = (await getGames()).slice(0, 6);
+  const [allGames, recent, best] = await Promise.all([
+    getGames(),
+    getRecentScores(BOARD_ROWS),
+    getBestScores(BOARD_ROWS),
+  ]);
+  const games = allGames.slice(0, 6);
+  const gamesById = new Map(allGames.map((g) => [g.id, g]));
+  const slots = Array.from({ length: BOARD_ROWS }, (_, i) => i);
 
   return (
     <div className="home fade-in">
@@ -265,7 +263,7 @@ export default async function HomePage() {
             {
               i: "GAMEPAD",
               t: "JUEGOS CLÁSICOS",
-              d: "Arkanoid, Tetris, Snake y muchos más. Los mejores arcades de todos los tiempos en un solo lugar.",
+              d: "Naves, bloques, ladrillos y serpientes. El sabor de los recreativos clásicos en un solo lugar.",
               c: "cyan",
             },
             {
@@ -323,9 +321,9 @@ export default async function HomePage() {
       <section className="home-stats reveal">
         <div className="stats-inner">
           {[
-            { n: "12+", u: "JUEGOS", s: "Y CONTANDO" },
-            { n: "MILES", u: "DE PARTIDAS", s: "JUGADAS CADA DÍA" },
-            { n: "GLOBAL", u: "RANKING", s: "COMPITE CON EL MUNDO" },
+            { n: allGames.length || "+", u: "JUEGOS", s: "PARA JUGAR YA" },
+            { n: "3", u: "SKINS", s: "CLÁSICO, NEÓN Y RETRO" },
+            { n: "$0", u: "PARA SIEMPRE", s: "SIN PAGOS OCULTOS" },
           ].map((st, i) => (
             <div
               key={i}
@@ -340,11 +338,11 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ── ACTIVIDAD EN VIVO ── */}
+      {/* ── ACTIVIDAD ── */}
       <section className="home-section reveal">
         <div className="section-head">
           <div className="kicker pixel neon-yellow">{"// 03"}</div>
-          <h2 className="section-title">ACTIVIDAD EN VIVO</h2>
+          <h2 className="section-title">ACTIVIDAD DEL VAULT</h2>
           <div className="section-rule" />
         </div>
         <div className="activity-grid">
@@ -353,47 +351,83 @@ export default async function HomePage() {
               <div className="ac-title pixel">▸ ÚLTIMAS PUNTUACIONES</div>
             </div>
             <div className="ticker">
-              {SCORES.map((r, i) => (
-                <div
-                  key={i}
-                  className="tick-row"
-                  style={{ animationDelay: `${i * 60}ms` }}
-                >
-                  <span className={`tk-p neon-${r.c}`}>{r.p}</span>
-                  <span className="tk-mid">▸ {r.g}</span>
-                  <span className="tk-s">+{r.s.toLocaleString("es-ES")}</span>
-                  <span className="tk-t">{r.t}</span>
-                </div>
-              ))}
+              {slots.map((i) => {
+                const r = recent[i];
+                const game = r && gamesById.get(r.game_id);
+                return (
+                  <div
+                    key={r?.id ?? i}
+                    className={`tick-row${r ? "" : " open"}`}
+                    style={{ animationDelay: `${i * 60}ms` }}
+                  >
+                    {r ? (
+                      <>
+                        <span className={`tk-p neon-${game?.color ?? "cyan"}`}>
+                          {r.player_name}
+                        </span>
+                        <span className="tk-mid">
+                          ▸ {game?.title ?? r.game_id}
+                        </span>
+                        <span className="tk-s">
+                          +{r.score.toLocaleString("es-ES")}
+                        </span>
+                        <span className="tk-t">
+                          {formatDay.format(new Date(r.created_at))}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="tk-p">- - -</span>
+                        <span className="tk-mid">▸ Puesto libre</span>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
 
           <div className="activity-card">
             <div className="ac-head">
-              <div className="ac-title pixel neon-magenta">
-                ▸ TOP JUGADORES · HOY
-              </div>
+              <div className="ac-title pixel neon-magenta">▸ RÉCORDS</div>
               <Link href="/hall-of-fame" className="lb-link">
                 VER SALÓN →
               </Link>
             </div>
             <div className="top-list">
-              {TOP.map((r, i) => (
-                <div
-                  key={i}
-                  className={`top-row${i === 0 ? " top1" : i === 1 ? " top2" : i === 2 ? " top3" : ""}`}
-                >
-                  <span className="tp-rk">#{String(r.r).padStart(2, "0")}</span>
-                  <span className="tp-bar">
-                    <span
-                      className="tp-fill"
-                      style={{ width: `${100 - i * 16}%` }}
-                    />
-                  </span>
-                  <span className="tp-p">{r.p}</span>
-                  <span className="tp-s">{r.s.toLocaleString("es-ES")}</span>
-                </div>
-              ))}
+              {slots.map((i) => {
+                const r = best[i];
+                const medal = r && i < 3 ? ` top${i + 1}` : "";
+                return (
+                  <div
+                    key={r?.id ?? i}
+                    className={`top-row${medal}${r ? "" : " open"}`}
+                  >
+                    <span className="tp-rk">
+                      #{String(i + 1).padStart(2, "0")}
+                    </span>
+                    {r ? (
+                      <>
+                        <span className="tp-p">
+                          {r.player_name}
+                          <span className="tp-g">
+                            {gamesById.get(r.game_id)?.title ?? r.game_id}
+                          </span>
+                        </span>
+                        <span className="tp-s">
+                          {r.score.toLocaleString("es-ES")}
+                        </span>
+                      </>
+                    ) : i === best.length ? (
+                      <Link href="/games" className="tp-p tp-claim">
+                        ¿SERÁS TÚ?<span className="blink">_</span>
+                      </Link>
+                    ) : (
+                      <span className="tp-p">- - -</span>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
