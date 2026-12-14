@@ -2339,13 +2339,15 @@ a {
   position: relative;
 }
 
+/* El hero llena justo la pantalla bajo la nav (69px) y sus medidas se
+   encogen con la altura para que DESLIZA se vea sin desplazarse. */
 .home-hero {
   position: relative;
-  min-height: calc(100vh - 60px);
+  min-height: calc(100svh - 69px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 80px 32px 60px;
+  padding: clamp(16px, 5svh, 80px) 32px clamp(14px, 3svh, 40px);
   overflow: hidden;
 }
 .home-hero-inner {
@@ -2357,12 +2359,12 @@ a {
 .hero-eyebrow {
   font-size: 11px;
   letter-spacing: 0.24em;
-  margin-bottom: 24px;
+  margin-bottom: clamp(12px, 3svh, 24px);
 }
 .home-title {
   margin: 0;
   font-family: var(--pixel);
-  font-size: clamp(32px, 7vw, 88px);
+  font-size: clamp(32px, min(7vw, 10svh), 88px);
   line-height: 1.05;
   letter-spacing: 0.04em;
   display: flex;
@@ -2388,7 +2390,7 @@ a {
   filter: drop-shadow(0 0 14px rgba(255, 0, 110, 0.45));
 }
 .home-sub {
-  margin: 28px auto 36px;
+  margin: clamp(14px, 3.5svh, 28px) auto clamp(18px, 4.5svh, 36px);
   max-width: 640px;
   font-size: 15px;
   line-height: 1.7;
@@ -2402,10 +2404,7 @@ a {
   flex-wrap: wrap;
 }
 .hero-scroll {
-  position: absolute;
-  left: 50%;
-  bottom: -20px;
-  transform: translateX(-50%);
+  margin-top: clamp(14px, 3svh, 28px);
   font-family: var(--pixel);
   font-size: 9px;
   letter-spacing: 0.2em;
@@ -2422,6 +2421,48 @@ a {
 @keyframes bounce {
   50% {
     transform: translateY(6px);
+  }
+}
+/* Móvil: título en tres líneas y botones más bajos */
+@media (max-width: 520px) {
+  .home-hero {
+    padding: clamp(14px, 3svh, 40px) 16px 14px;
+  }
+  .home-title {
+    font-size: clamp(22px, 7.4vw, 36px);
+  }
+  .home-sub {
+    font-size: 13px;
+  }
+  .home-ctas {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .home-ctas .btn {
+    padding: 15px 16px;
+    font-size: 12px;
+  }
+}
+/* Pantallas muy bajas (móvil apaisado) */
+@media (max-height: 480px) {
+  .home-title {
+    font-size: 26px;
+    gap: 4px;
+  }
+  .home-sub {
+    font-size: 12px;
+    line-height: 1.5;
+    margin-block: 10px 12px;
+  }
+  .hero-eyebrow {
+    margin-bottom: 8px;
+  }
+  .home-ctas .btn {
+    padding-block: 12px;
+  }
+  .hero-scroll {
+    margin-top: 10px;
+    gap: 4px;
   }
 }
 
