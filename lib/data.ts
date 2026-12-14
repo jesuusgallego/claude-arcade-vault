@@ -47,6 +47,37 @@ async function fetchTopScores(
   return data;
 }
 
+async function fetchRecentScores(limit: number): Promise<ScoreRow[]> {
+  "use cache";
+  cacheTag("scores");
+  cacheLife("minutes");
+
+  const { data, error } = await createPublicClient()
+    .from("scores")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  if (error) throw new Error(`[scores] ${error.message}`);
+  return data;
+}
+
+async function fetchBestScores(limit: number): Promise<ScoreRow[]> {
+  "use cache";
+  cacheTag("scores");
+  cacheLife("minutes");
+
+  const { data, error } = await createPublicClient()
+    .from("scores")
+    .select("*")
+    .order("score", { ascending: false })
+    .order("created_at", { ascending: true })
+    .limit(limit);
+
+  if (error) throw new Error(`[scores] ${error.message}`);
+  return data;
+}
+
 /** Todos los juegos, por orden de alta. [] si Supabase no está disponible. */
 export async function getGames(): Promise<GameRow[]> {
   try {
@@ -70,6 +101,26 @@ export async function getTopScores(
 ): Promise<ScoreRow[]> {
   try {
     return await fetchTopScores(gameId, limit);
+  } catch (err) {
+    console.error(err);
+    return [];
+  }
+}
+
+/** Las últimas puntuaciones guardadas, de cualquier juego. [] si hay error. */
+export async function getRecentScores(limit = 5): Promise<ScoreRow[]> {
+  try {
+    return await fetchRecentScores(limit);
+  } catch (err) {
+    console.error(err);
+    return [];
+  }
+}
+
+/** Las puntuaciones más altas, de cualquier juego. [] si hay error. */
+export async function getBestScores(limit = 5): Promise<ScoreRow[]> {
+  try {
+    return await fetchBestScores(limit);
   } catch (err) {
     console.error(err);
     return [];
