@@ -18,6 +18,7 @@ export type AuthResult =
       error:
         | "invalid" // datos que no pasan la validación
         | "username_taken"
+        | "email_taken"
         | "leaked_password" // aparece en HaveIBeenPwned
         | "bad_credentials"
         | "unconfirmed"
@@ -115,8 +116,7 @@ export async function signUpAction(input: {
     if (await isLeakedPassword(password)) return fail("leaked_password");
 
     const supabase = await createAuthClient();
-    // Con un correo ya registrado, Supabase responde como si fuera nuevo.
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: { data: { username } },
@@ -128,6 +128,10 @@ export async function signUpAction(input: {
       if (await isUsernameTaken(username)) return fail("username_taken");
       return fromAuthError("signUpAction", error);
     }
+
+    // Con un correo ya confirmado, Supabase no da error ni envía nada:
+    // devuelve un usuario ficticio sin identidades.
+    if (data.user?.identities?.length === 0) return fail("email_taken");
   } catch (err) {
     console.error("[signUpAction]", err);
     return fail("unavailable");

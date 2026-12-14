@@ -28,6 +28,8 @@ type AuthError = Extract<AuthResult, { ok: false }>["error"];
 const MESSAGES: Record<AuthError, string> = {
   invalid: "Revisa los datos e inténtalo de nuevo.",
   username_taken: "USUARIO NO DISPONIBLE",
+  email_taken:
+    "Ese correo ya está en uso. Inicia sesión o entra con Google o GitHub.",
   leaked_password:
     "Esa contraseña aparece en filtraciones conocidas. Elige otra.",
   bad_credentials: "Usuario, correo o contraseña incorrectos.",
