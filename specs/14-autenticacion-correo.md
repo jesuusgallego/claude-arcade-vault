@@ -201,7 +201,7 @@ export async function saveScoreAction(input: {
 - [ ] Se puede entrar con el correo y con el usuario (en mayúsculas o minúsculas).
 - [ ] Contraseña errónea, usuario inexistente y correo inexistente muestran el mismo mensaje.
 - [ ] Registrar un usuario ya usado muestra `USUARIO NO DISPONIBLE` y no crea cuenta.
-- [ ] Registrar un correo ya usado muestra el mismo `REVISA TU CORREO` que uno nuevo.
+- [ ] Registrar un correo ya confirmado muestra `Ese correo ya está en uso` (cambiado el 2026-12-14; antes mostraba `REVISA TU CORREO`).
 - [ ] Un usuario de 11 caracteres, con `@` o igual a `INVITADO` se rechaza.
 - [ ] La sesión sigue activa tras recargar y tras cerrar y abrir el navegador.
 - [ ] CERRAR SESIÓN funciona desde el `Nav` y desde `/auth`, sin recargar a mano.
@@ -243,6 +243,6 @@ export async function saveScoreAction(input: {
 | Secret key filtrada al navegador (se salta la RLS)                                | `import "server-only"` en `admin.ts`, sin `NEXT_PUBLIC_`, y un único uso.                                    |
 | SMTP o plantilla mal configurados: nadie puede confirmar                          | Probar el paso 6 con una dirección externa antes de dar la spec por hecha.                                   |
 | Cuentas sin confirmar reservan nombres de usuario                                 | Aceptado por ahora; se pueden borrar desde el dashboard.                                                     |
-| El registro permite averiguar qué usuarios existen                                | Aceptado: los usuarios ya son públicos en los rankings. Los correos no se revelan.                           |
+| El registro permite averiguar qué usuarios existen                                | Aceptado: los usuarios son públicos. Desde el 2026-12-14 también se avisa de un correo ya registrado.        |
 | El error del trigger llega genérico desde Supabase                                | Comprobar la disponibilidad antes de registrar; si aun así falla por carrera, volver a consultar el usuario. |
 | Puntuaciones falsas enviadas por un usuario con sesión                            | Aceptado: no hay anti-trampas. Cada fila queda atribuida a una cuenta.                                       |

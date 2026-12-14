@@ -61,7 +61,11 @@ Para añadir uno, usa `/add-game` y `/spec-impl-game`; como referencia de códig
 
 ## Datos: Supabase
 
-- Proyecto `ozewfehtzzkkktrfoxkk`, accesible por el MCP `supabase` (`.mcp.json`). Es la base de datos real.
+- Proyecto `ozewfehtzzkkktrfoxkk`, accesible por el MCP `supabase` (`.mcp.json`). Es la base de datos de **desarrollo**.
+- **Todo cambio en la base de datos va en una migración**, para poder llevarlo después a producción: esquema, RLS, grants, funciones, triggers y datos de catálogo (`games`). Nada de DDL ni de datos de catálogo sueltos con `execute_sql` o desde el dashboard. No aplica a los datos que genera la app al usarla o probarla (`scores`, `profiles`).
+  - Crear el archivo con `npx supabase migration new <nombre>` y aplicarlo con `apply_migration` usando el mismo SQL.
+  - Comprobar con `list_migrations`: si la versión registrada no coincide con la del nombre del archivo, renombrar el archivo.
+  - No editar una migración ya aplicada: los arreglos van en una nueva.
 - Esquema (`games`, `scores`, `profiles`) en `supabase/migrations/` y `lib/supabase/database.types.ts` (generado). RLS: lectura pública; en `scores` solo inserta un usuario con sesión, con su `user_id` y su usuario como `player_name`; en `profiles` lo crea un trigger sobre `auth.users` (alta con correo) o el propio usuario con sesión, solo el suyo (acceso social); sin update ni delete. Las filas con `user_id` nulo son puntuaciones anónimas antiguas.
 - Clientes en `lib/supabase/`: `public.ts` (sin cookies, **el único apto dentro de `"use cache"`**), `server.ts` (Server Functions y Route Handlers), `client.ts` (navegador), `admin.ts` (secret key, **se salta la RLS**: solo para traducir usuario a correo), `auth-server.ts` (secret key, **solo** `signUp`, `signInWithPassword` y `resend`, nunca tablas: reenvía la IP del jugador para el límite por IP).
 - Lecturas en `lib/data.ts`: la función interna con `"use cache"` lanza si hay error y la exportada devuelve vacío, para no cachear fallos. Mantén ese patrón.
